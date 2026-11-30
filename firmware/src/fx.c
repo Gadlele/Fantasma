@@ -1094,25 +1094,24 @@ static void c1_timed(uint32_t arg)
     c1_ticks += C1_TICKS() - t0;
 }
 
-/* which parts go to the second core: the split of the last block's costs that leaves the busier core the least; none
- * when that saves less than handing them over costs (C1_HAND) */
+/* which parts go to the second core: the split of the last block's costs that leaves the busier core the least (this
+ * core's own work, C1_BASE, counted on its side); none when that saves less than handing them over costs (C1_HAND) */
 #define C1_HAND 40u
+#define C1_BASE 1600u   /* (Fantasma 2.0) this core's own share besides the parts it renders (the buses, the channels'
+                         * delays and reverbs, the master), in part_cost's units: about one NIAGARA, the costliest part,
+                         * so one heavy part alone (NIAGARA on DRONE) goes to the second core too */
 static uint32_t mix_split(void)
 {
     uint32_t m, i, best = 0, all = 0, lo;
     for (i = 0; i < NPART; i++)
         all += part_cost[i];
-    lo = all;
+    lo = all + C1_BASE;                                 /* (all here) */
     for (m = 1; m < (1u << NPART) - 1u; m++) {
-        uint32_t a = 0, w, k;
-        for (k = 0; k < NPART && !(m >> k & 1u && trk[k].engine == ENGI_NIAGARA); k++)
-            ;
-        if (k < NPART)                                  /* (NIAGARA stays here: mix_block) */
-            continue;
+        uint32_t a = 0, w;
         for (i = 0; i < NPART; i++)
             if (m >> i & 1u)
                 a += part_cost[i];
-        w = (a > all - a ? a : all - a) + C1_HAND;
+        w = (a > all - a + C1_BASE ? a : all - a + C1_BASE) + C1_HAND;
         if (w < lo) {
             lo = w;
             best = m;
@@ -1145,10 +1144,6 @@ static void mix_block(int32_t *out, uint32_t n)
     perf = perf_begin(n);                               /* the FX hold layer at work (perform.c) */
 #if FELUCCA_CPU2
     uint32_t m = C1_ON() ? C1_SPLIT() & ((1u << NPART) - 1u) : 0u;
-    for (i = 0; i < NPART; i++)                         /* (Fantasma 2.0) NIAGARA (float, eng_niagara.c) on this core
-                                                         * only: the second's FPU state is not set up for it */
-        if (trk[i].engine == ENGI_NIAGARA)
-            m &= ~(1u << i);
     if (m && !C1_RUN(c1_timed, m | n << 8))
         m = 0;
     c1_blocks += m != 0;

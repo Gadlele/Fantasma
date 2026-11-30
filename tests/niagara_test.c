@@ -65,8 +65,10 @@ int main(void)
     nblocks(2.0, &r, &s);
     CHK(r > 1000.0 && s > 500.0);
 #if FELUCCA_CPU2
-    part_cost[0] = 1600; part_cost[1] = part_cost[2] = part_cost[3] = 300;   /* (the split's pick: part 1 alone) */
-    CHK(!(mix_split() & 1u) && mix_split());          /* NIAGARA never handed to the second core (fx.c); the rest are */
+    part_cost[0] = 1600; part_cost[1] = part_cost[2] = part_cost[3] = 0;   /* NIAGARA alone: the second core's (fx.c */
+    CHK(mix_split() == 1u);                           /* C1_BASE: this core's own work counted) */
+    part_cost[1] = part_cost[2] = part_cost[3] = 300;
+    CHK(mix_split() & 1u);
 #endif
     trk_note_off(&trk[0], 50);
     nblocks(12.0, 0, 0);
