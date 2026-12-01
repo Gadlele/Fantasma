@@ -283,28 +283,30 @@ static void go_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vm
     }
 }
 
-/* Golana's sounds for a PAD channel (golana_factory.c), its pads and leads, and four new ones. Golana's filter EG
+/* Golana's sounds for Fantasma's channels (after golana_factory.c): eight pads and drones for DRONE, eight ambient
+ * leads for PAD (engines.c part_preset_ok). Golana's filter EG
  * becomes the track's ENV on FLT (fenv, twice Golana's INT: the same depth), its LFOs the track's LFO (GO_EXTRA),
  * its MFX the chorus send. {WAVE CTRL1 WAVE2 MOD SEMI TUNE OSC2 SUB}, {A D S R}, fenv, mono (1: LEGATO) */
+#define GO_PADS 8u                                      /* the first eight: DRONE's (engines.c part_preset_ok) */
 static const preset_t GOLANA_PRESETS[] = {
-    /* pads */
-    {"SOFT PAD", {GO_TRI, 12, 0, 0, 0, 10, 60, 0}, {92, 100, 120, 105}, 28, 0, FX(0, 60, 20, 80), PAT(5)},
-    {"PHASE PAD", {GO_SAW, 0, 0, 0, 0, 7, 100, 0}, {88, 100, 118, 102}, 16, 0, FX(0, 70, 20, 75), PAT(5)},
-    {"SYNC PAD", {GO_SAW, 0, 0, GM_SYNC, 5, 0, 127, 0}, {45, 90, 105, 85}, 0, 0, FX(0, 60, 20, 70), PAT(5)},
-    {"OLD STRINGS", {GO_SAW, 0, 0, 0, 12, 4, 80, 0}, {86, 100, 120, 100}, 0, 0, FX(0, 80, 20, 80), PAT(5)},
-    {"AGED PAD", {GO_SAW, 0, 0, 0, 0, 6, 100, 40}, {98, 100, 122, 108}, 28, 0, FX(0, 70, 20, 90), PAT(5)},
-    {"DARK UNISON", {GO_SAW, 0, 0, 0, -12, 0, 70, 0}, {95, 100, 124, 105}, 24, 0, FX(0, 70, 20, 85), PAT(5)},
-    {"POLY CHORUS", {GO_PULSE, 30, 0, 0, 0, 0, 0, 70}, {8, 90, 110, 80}, 44, 0, FX(0, 80, 20, 60), PAT(5)},
-    {"WORN TAPE", {GO_TRI, 18, 0, 0, 12, 0, 22, 45}, {4, 104, 70, 92}, 32, 0, FX(0, 50, 35, 70), PAT(5)},
-    {"80S BRASS", {GO_SAW, 0, 0, 0, 0, 9, 110, 0}, {50, 90, 112, 65}, 63, 0, FX(0, 50, 15, 50), PAT(6)},
-    {"GLASS PAD", {GO_SINE, 24, 2, 0, 12, 3, 30, 0}, {90, 100, 120, 108}, 0, 0, FX(0, 60, 30, 90), PAT(5)},   /* new */
-    /* leads */
-    {"GLIDE LEAD", {GO_PULSE, 35, 0, 0, 7, 6, 70, 0}, {10, 70, 120, 55}, 36, 1, FX(0, 20, 50, 40), PAT(4), GLD(55)},
-    {"WARM LEAD", {GO_TRI, 22, 2, 0, 12, 0, 35, 0}, {30, 70, 120, 70}, 0, 1, FX(0, 20, 35, 60), PAT(4), GLD(40)},
-    {"DRIFT LEAD", {GO_SAW, 0, 1, 0, 7, 0, 55, 0}, {6, 85, 122, 60}, 40, 1, FX(0, 20, 45, 45), PAT(4), GLD(45)},
-    {"SUPERSAW", {GO_SAW, 0, 0, 0, 0, 11, 120, 35}, {4, 90, 124, 72}, 16, 0, FX(0, 70, 40, 60), PAT(4), GLD(18)},
-    {"MORPH LEAD", {GO_MORPH, 40, 2, 0, -12, 0, 30, 0}, {20, 80, 115, 70}, 20, 1, FX(0, 30, 45, 60), PAT(4), GLD(40)},   /* new */
-    {"BREATH LEAD", {GO_TRI, 10, 2, 0, 12, 5, 25, 0}, {35, 80, 110, 75}, 12, 1, FX(0, 30, 45, 70), PAT(4), GLD(35)},   /* new */
+    /* pads and drones: DRONE's (channel 1; engines.c part_preset_ok) */
+    {"SOFT PAD", {GO_TRI, 12, 0, 0, 0, 10, 60, 0}, {92, 100, 120, 105}, 28, 0, FX(0, 70, 20, 85), PAT(5)},
+    {"DARK UNISON", {GO_SAW, 0, 0, 0, -12, 0, 70, 0}, {95, 100, 124, 105}, 24, 0, FX(12, 50, 15, 85), PAT(5)},
+    {"AGED PAD", {GO_SAW, 0, 0, 0, 0, 6, 100, 40}, {98, 100, 122, 108}, 28, 0, FX(0, 40, 30, 90), PAT(5)},
+    {"WORN TAPE", {GO_TRI, 18, 0, 0, 12, 0, 22, 45}, {4, 104, 70, 92}, 32, 0, FX(0, 30, 40, 75), PAT(5)},
+    {"SLOW BLOOM", {GO_SAW, 0, 0, 0, 7, 6, 80, 30}, {108, 100, 124, 112}, 40, 0, FX(0, 40, 25, 100), PAT(5)},
+    {"FROZEN", {GO_SINE, 8, 2, 0, 12, 4, 40, 70}, {100, 100, 127, 118}, 0, 0, FX(0, 60, 10, 120), PAT(5)},
+    {"DEEP DRONE", {GO_SAW, 0, 0, 0, -12, 5, 90, 90}, {90, 100, 127, 115}, 10, 1, FX(22, 20, 10, 95), PAT(5)},
+    {"SWELL", {GO_SAW, 0, 1, 0, 0, 8, 70, 20}, {86, 100, 122, 110}, 0, 0, FX(8, 30, 35, 90), PAT(5)},
+    /* ambient leads: PAD's (channel 2), one voice gliding, soft, into the delay */
+    {"WARM LEAD", {GO_TRI, 22, 2, 0, 12, 0, 35, 0}, {40, 80, 120, 88}, 0, 1, FX(10, 20, 55, 80), PAT(4), GLD(40)},
+    {"BREATH LEAD", {GO_TRI, 10, 2, 0, 12, 5, 25, 0}, {45, 80, 110, 90}, 12, 1, FX(0, 50, 60, 85), PAT(4), GLD(35)},
+    {"GLASS LEAD", {GO_SINE, 30, 2, 0, 12, 0, 40, 0}, {25, 90, 110, 92}, 0, 1, FX(0, 20, 70, 95), PAT(4), GLD(30)},
+    {"HAZE LEAD", {GO_TRI, 15, 2, 0, 0, 7, 40, 0}, {55, 90, 115, 98}, 0, 1, FX(0, 20, 75, 95), PAT(4), GLD(50)},
+    {"GHOST FLUTE", {GO_SINE, 0, 2, 0, 12, 0, 20, 0}, {45, 85, 118, 85}, 0, 1, FX(0, 20, 60, 90), PAT(4), GLD(35)},
+    {"DRIFT LEAD", {GO_SAW, 0, 1, 0, 7, 0, 55, 0}, {35, 85, 120, 88}, 30, 1, FX(35, 20, 60, 80), PAT(4), GLD(45)},
+    {"DEW LEAD", {GO_SINE, 45, 2, 0, 19, 0, 30, 0}, {10, 95, 60, 98}, 0, 1, FX(0, 30, 80, 100), PAT(4), GLD(20)},
+    {"DUSK SAW", {GO_SAW, 0, 0, 0, 7, 0, 30, 20}, {38, 90, 115, 92}, 30, 1, FX(25, 30, 65, 90), PAT(4), GLD(45)},
 };
 /* each sound's FILTER and TONE pages, and what Golana's LFOs and voice did there on the track: {TYPE CUT RESO KTR OSC1
  * SUBTYP NOISE DRIFT}, VOICE (0 as the preset's mono says, else V_* + 1), DETUNE, LFO WAVE (0 SIN, 1 TRI) RATE, its SHP
@@ -315,24 +317,25 @@ typedef struct {
     uint8_t voice, detune, lwave, lrate;
     int8_t lshp, lpit, lflt;
     uint8_t sprd;
+    uint8_t ins[5];              /* (2.0) the INSERT: TYPE (fx.c IT_*), A, B, C, MIX; TYPE 0: OFF */
 } go_extra_t;
 static const go_extra_t GO_EXTRA[] = {
-    {{0, 58, 15, 25, 127, 0, 0, 20}, 0, 0, 1, 30, 0, 0, 16, 0},            /* SOFT PAD: LFO 1 TRI on the cutoff */
-    {{0, 66, 18, 32, 127, 0, 0, 25}, 0, 0, 1, 20, 0, 0, 0, 0},             /* PHASE PAD */
-    {{1, 100, 15, 32, 30, 0, 0, 10}, 0, 0, 1, 25, 0, 0, 0, 0},             /* SYNC PAD */
-    {{1, 74, 8, 30, 127, 0, 0, 70}, 0, 0, 1, 20, 0, 0, 0, 0},              /* OLD STRINGS */
-    {{0, 50, 20, 32, 127, 3, 18, 127}, 0, 0, 1, 20, 0, 0, 0, 0},           /* AGED PAD */
-    {{0, 34, 22, 32, 127, 0, 0, 20}, V_UNISON + 1, 55, 1, 20, 0, 0, 0, 0}, /* DARK UNISON */
-    {{0, 64, 15, 30, 127, 0, 0, 25}, 0, 0, 1, 42, 35, 0, 0, 0},            /* POLY CHORUS: PWM */
-    {{1, 66, 10, 32, 127, 2, 0, 110}, 0, 0, 0, 32, 0, 3, 0, 0},            /* WORN TAPE: a slow wow */
-    {{0, 48, 12, 40, 127, 0, 0, 15}, 0, 0, 1, 20, 0, 0, 0, 0},             /* 80S BRASS */
-    {{1, 96, 10, 40, 127, 0, 0, 30}, 0, 0, 1, 18, 20, 0, 0, 0},            /* GLASS PAD: a slow shimmer of the cross mod */
-    {{1, 82, 30, 32, 127, 0, 0, 10}, 0, 0, 1, 45, 40, 2, 0, 0},            /* GLIDE LEAD: PWM, a vibrato */
-    {{1, 76, 12, 32, 127, 0, 0, 15}, 0, 0, 0, 88, 0, 2, 0, 0},             /* WARM LEAD: a vibrato */
-    {{0, 76, 35, 32, 127, 0, 0, 55}, 0, 0, 1, 20, 0, 0, 0, 0},             /* DRIFT LEAD */
-    {{1, 108, 10, 32, 127, 4, 0, 20}, V_UNISON + 1, 88, 1, 20, 0, 0, 0, 128},   /* SUPERSAW: spread wide */
-    {{0, 80, 25, 32, 127, 0, 0, 25}, 0, 0, 1, 35, 30, 0, 0, 0},            /* MORPH LEAD: the LFO from saw to square */
-    {{1, 84, 10, 40, 127, 0, 14, 35}, 0, 0, 0, 80, 0, 1, 0, 0},            /* BREATH LEAD: noise, a light vibrato */
+    {{0, 58, 15, 25, 127, 0, 0, 20}, 0, 0, 1, 30, 0, 0, 16, 0, {0}},            /* SOFT PAD: LFO 1 TRI on the cutoff */
+    {{0, 34, 22, 32, 127, 0, 0, 20}, V_UNISON + 1, 55, 1, 20, 0, 0, 0, 0, {1, 45, 70, 106, 127}}, /* DARK UNISON */
+    {{0, 50, 20, 32, 127, 3, 18, 127}, 0, 0, 1, 20, 0, 0, 0, 0, {5, 72, 88, 80, 70}},           /* AGED PAD */
+    {{1, 66, 10, 32, 127, 2, 0, 110}, 0, 0, 0, 32, 0, 3, 0, 0, {7, 10, 60, 40, 60}},            /* WORN TAPE: a slow wow */
+    {{0, 30, 14, 20, 127, 0, 0, 40}, 0, 0, 1, 12, 0, 0, 10, 0, {6, 6, 100, 70, 100}},            /* SLOW BLOOM: the filter opens with the note */
+    {{1, 70, 5, 30, 127, 3, 0, 25}, 0, 0, 0, 10, 10, 0, 0, 0, {8, 12, 50, 30, 60}},             /* FROZEN: two sines, the sub two below */
+    {{0, 26, 18, 10, 127, 1, 10, 90}, V_UNISON + 1, 40, 1, 6, 0, 0, 8, 0, {4, 70, 45, 118, 60}}, /* DEEP DRONE: dark unison, a breath of noise */
+    {{4, 45, 70, 32, 127, 0, 6, 30}, 0, 0, 0, 8, 0, 0, 30, 0, {3, 40, 70, 112, 80}},             /* SWELL: MS20's resonance in a slow swell */
+    {{1, 76, 12, 32, 127, 0, 0, 15}, 0, 0, 0, 80, 0, 2, 0, 0, {1, 40, 80, 96, 127}},             /* WARM LEAD: a vibrato */
+    {{1, 84, 10, 40, 127, 0, 14, 35}, 0, 0, 0, 80, 0, 1, 0, 0, {8, 20, 70, 40, 80}},            /* BREATH LEAD: noise, a light vibrato */
+    {{1, 100, 8, 40, 127, 0, 0, 20}, 0, 0, 0, 70, 15, 1, 0, 0, {7, 30, 50, 60, 70}},            /* GLASS LEAD: the cross mod shimmering */
+    {{1, 60, 10, 40, 127, 0, 30, 50}, 0, 0, 0, 60, 0, 1, 0, 0, {5, 64, 72, 70, 80}},            /* HAZE LEAD: noise and drift, dark */
+    {{1, 80, 12, 45, 127, 0, 22, 20}, 0, 0, 0, 85, 0, 2, 0, 0, {6, 12, 80, 50, 70}},            /* GHOST FLUTE: a breathy sine */
+    {{0, 70, 30, 32, 127, 0, 0, 55}, 0, 0, 1, 20, 0, 0, 0, 0, {2, 60, 60, 118, 100}},             /* DRIFT LEAD */
+    {{1, 110, 5, 50, 127, 0, 0, 15}, 0, 0, 0, 40, 10, 0, 0, 0, {0}},            /* DEW LEAD: a struck sine a twelfth up */
+    {{0, 40, 20, 30, 127, 0, 0, 35}, 0, 0, 1, 25, 0, 0, 12, 0, {4, 80, 50, 116, 70}},            /* DUSK SAW: a soft saw, the filter breathing */
 };
 _Static_assert(NELEM(GO_EXTRA) == NELEM(GOLANA_PRESETS), "a page of extras a sound");
 
@@ -359,6 +362,13 @@ static void go_extra_load(track_t *t, uint32_t k)
         t->p[P_LTRIG] = 1;                              /* FREE: one LFO for every voice, as Golana's KEY OFF */
     if (x->sprd)
         t->p[P_SPRD] = (int16_t)(x->sprd - 1u);
+    t->p[P_ITYPE] = x->ins[0];                          /* (2.0) the sound's INSERT, OFF when it has none */
+    if (x->ins[0]) {
+        t->p[P_IA] = x->ins[1];
+        t->p[P_IB] = x->ins[2];
+        t->p[P_IC] = x->ins[3];
+        t->p[P_IMIX] = x->ins[4];
+    }
 }
 
 static const engine_t ENG_GOLANA = {

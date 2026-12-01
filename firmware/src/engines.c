@@ -188,18 +188,20 @@ static int eng_allowed(uint32_t ti, uint32_t e)
 #ifdef FANTASMA_PAD_ALL                           /* (tests/ui_test.c browses every sound on DRONE and PAD) */
         return !(FELUCCA_BELL && e == ENGI_BELL) && !(FELUCCA_AMBI && e == ENGI_AMBI) && e != ENGI_NOISE;
 #else
-        return e == (ti ? ENGI_GOLANA : ENGI_DRONE);   /* DRONE: DRONE; PAD: GOLANA */
+        return e == ENGI_GOLANA || (!ti && e == ENGI_DRONE);   /* DRONE: DRONE or GOLANA (its pads and drones);
+                                                         * PAD: GOLANA (its ambient leads: part_preset_ok) */
 #endif
     }
     if (ti == 2u)
         return e == ENGI_CHIME;                   /* BELLS: CHIME (Fantasma 2.0; BELL stays in the tree, its sounds too) */
     return e == ENGI_DRUM;
 }
-/* a channel's own list of its engine's sounds: each channel all of its engine's (Fantasma 2.0: one engine a channel,
- * its sounds made for it; a hook kept for a channel that would list some only) */
+/* a channel's own list of its engine's sounds: GOLANA's first GO_PADS (pads and drones) on DRONE, the rest (ambient
+ * leads) on PAD; every other engine all of its sounds on its channel */
 static int part_preset_ok(uint32_t ti, uint32_t e, uint32_t k)
 {
-    (void)ti; (void)e; (void)k;
+    if (e == ENGI_GOLANA && ti < 2u)
+        return ti ? k >= GO_PADS : k < GO_PADS;
     return 1;
 }
 /* the next / previous engine ti may use (itself when there is no other) */
@@ -263,7 +265,7 @@ static const struct {
 
 /* the parts at power-on (engine, preset, PATTERNS[n - 1] in the sequencer, 0 = empty): Fantasma 2.0's four channels,
  * DRONE, PAD, BELLS, DRUMS (ROLE_NAME): DRONE's first, GOLANA's SOFT PAD, CHIME's GLASS, DRUM's first kit; the steps empty */
-static const uint8_t TRK_DEF[NPART][3] = {{ENGI_DRONE, 0, 0}, {ENGI_GOLANA, 0, 0}, {ENGI_CHIME, 0, 0}, {ENGI_DRUM, 0, 0}};
+static const uint8_t TRK_DEF[NPART][3] = {{ENGI_DRONE, 0, 0}, {ENGI_GOLANA, GO_PADS, 0}, {ENGI_CHIME, 0, 0}, {ENGI_DRUM, 0, 0}};
 /* the part each track plays, as the screen names it (HOME's footer, the tracks' rows) */
 static const char *const ROLE_NAME[NPART] = {"DRONE", "PAD", "BELLS", "DRUMS"};
 static uint32_t trk_def_engine(uint32_t i) { return TRK_DEF[i % NPART][0]; }

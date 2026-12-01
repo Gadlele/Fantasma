@@ -18,14 +18,17 @@ int main(void)
     CHK(str_eq(ROLE_NAME[0], "DRONE") && str_eq(ROLE_NAME[1], "PAD") && str_eq(ROLE_NAME[2], "BELLS") &&
         str_eq(ROLE_NAME[3], "DRUMS"));
     for (e = 0; e < NENGINES; e++) {                          /* each channel its one engine */
-        CHK(eng_allowed(0, e) == (e == ENGI_DRONE));
+        CHK(eng_allowed(0, e) == (e == ENGI_DRONE || e == ENGI_GOLANA));   /* (DRONE: DRONE or GOLANA) */
         CHK(eng_allowed(1, e) == (e == ENGI_GOLANA));
         CHK(eng_allowed(2, e) == (e == ENGI_CHIME));
         CHK(eng_allowed(3, e) == (e == ENGI_DRUM));
     }
-    for (k = 0; k < ENGINES[ENGI_GOLANA]->npresets; k++)      /* PAD: every GOLANA sound, pads and leads */
+    for (k = 0; k < ENGINES[ENGI_GOLANA]->npresets; k++) {    /* GOLANA: DRONE its pads and drones, PAD its leads */
         cnt += part_preset_ok(1, ENGI_GOLANA, k);
-    CHK(cnt == 16u && str_eq(ENGINES[ENGI_GOLANA]->name, "GOLANA") && ENGINES[ENGI_GOLANA]->npresets == 16u);
+        CHK(part_preset_ok(0, ENGI_GOLANA, k) == (k < GO_PADS) && part_preset_ok(1, ENGI_GOLANA, k) == (k >= GO_PADS) &&
+            ENGINES[ENGI_GOLANA]->presets[k].mono == (k >= GO_PADS || k == 6u));   /* (the leads one voice; DEEP DRONE) */
+    }
+    CHK(cnt == 8u && GO_PADS == 8u && str_eq(ENGINES[ENGI_GOLANA]->name, "GOLANA") && ENGINES[ENGI_GOLANA]->npresets == 16u);
     for (k = 0; k < ENGINES[ENGI_DRONE]->npresets; k++)       /* DRONE: every DRONE sound */
         CHK(part_preset_ok(0, ENGI_DRONE, k));
     CHK(str_eq(ENGINES[ENGI_DRONE]->name, "DRONE") && ENGINES[ENGI_DRONE]->npresets == 12u);
@@ -61,11 +64,13 @@ int main(void)
         int16_t *vp;
         song.sel = 1;
         set_engine_of(t, ENGI_GOLANA);
-        apply_preset_to(t, 13);                               /* SUPERSAW: UNISON, wide */
+        apply_preset_to(t, 1);                                /* DARK UNISON: UNISON, a SOFT drive */
         CHK(str_eq(track_desc(t, GO_FTYPE)->label, "TYPE") && str_eq(track_desc(t, GO_CUT)->label, "CUT") &&
             str_eq(track_desc(t, GO_DRIFT)->label, "DRIFT") && track_desc(t, GO_KTR)->min == -63);
-        CHK(t->p[GO_CUT] == GO_EXTRA[13].f[1] && t->p[GO_SUBTYP] == GO_EXTRA[13].f[5] && t->p[P_VOICE] == V_UNISON &&
-            t->p[P_SPRD] == 127);
+        CHK(t->p[GO_CUT] == GO_EXTRA[1].f[1] && t->p[GO_SUBTYP] == GO_EXTRA[1].f[5] && t->p[P_VOICE] == V_UNISON &&
+            t->p[P_ITYPE] == 1 && t->p[P_IA] == GO_EXTRA[1].ins[1] && t->p[P_IMIX] == GO_EXTRA[1].ins[4]);
+        apply_preset_to(t, 0);                                /* SOFT PAD: none, the INSERT OFF again */
+        CHK(t->p[P_ITYPE] == 0);
         for (pg = 0; pg < NPAGES; pg++)
             if (page_visible(pg) && PAGES[pg].scope == SC_TRACK && PAGES[pg].graph == GR_NONE &&
                 (page_desc(&PAGES[pg], 0, &vp) == &GO_P[0] || page_desc(&PAGES[pg], 0, &vp) == &GO_P[4]))
@@ -99,7 +104,7 @@ int main(void)
         apply_preset_to(t, 0);
         song.sel = 0;
     }
-    CHK(TRK_DEF[0][0] == ENGI_DRONE && TRK_DEF[0][1] == 0u && TRK_DEF[1][0] == ENGI_GOLANA && TRK_DEF[1][1] == 0u &&
+    CHK(TRK_DEF[0][0] == ENGI_DRONE && TRK_DEF[0][1] == 0u && TRK_DEF[1][0] == ENGI_GOLANA && TRK_DEF[1][1] == GO_PADS &&
         TRK_DEF[2][0] == ENGI_CHIME && TRK_DEF[3][0] == ENGI_DRUM);   /* the power-on sounds (main.c; the tests' own differ) */
     for (ti = 0; ti < 4u; ti++)                               /* (each channel on its own engine, as the power-on) */
         if (!eng_allowed(ti, trk[ti].eng_req)) {
@@ -110,7 +115,8 @@ int main(void)
     for (ti = 0; ti < 4u; ti++) {                             /* PRESETS: each channel's own list, exactly */
         song.sel = (uint8_t)ti;
         CHK(preset_pos(&total) <= total);
-        CHK(total == ENGINES[ti == 0u ? ENGI_DRONE : ti == 1u ? ENGI_GOLANA : ti == 2u ? ENGI_CHIME : ENGI_DRUM]->npresets);
+        CHK(total == (ti == 0u ? ENGINES[ENGI_DRONE]->npresets + GO_PADS : ti == 1u ? 16u - GO_PADS :
+                      ENGINES[ti == 2u ? ENGI_CHIME : ENGI_DRUM]->npresets));
         for (n = 0; n < total; n++) {
             uint32_t kk, ee = preset_at(n, &kk);
             CHK(eng_allowed(ti, ee) && part_preset_ok(ti, ee, kk));
@@ -119,7 +125,8 @@ int main(void)
     song.sel = 0;
     for (n = 0; n < 30u; n++) {                               /* the ambient machine */
         ambient_random();
-        CHK(trk[0].eng_req == ENGI_DRONE && part_preset_ok(0, ENGI_DRONE, trk[0].preset) && trk[0].p[P_REL] == 127 && noise_inf(&trk[0]));
+        CHK((trk[0].eng_req == ENGI_DRONE || trk[0].eng_req == ENGI_GOLANA) && part_preset_ok(0, trk[0].eng_req, trk[0].preset) &&
+            trk[0].p[P_REL] == 127 && noise_inf(&trk[0]));
         CHK(trk[1].eng_req == ENGI_GOLANA && part_preset_ok(1, ENGI_GOLANA, trk[1].preset) && trk[1].p[P_VOICE] == V_POLY &&
             trk[1].p[P_PDEN] > 0);
         CHK(trk[2].eng_req == ENGI_CHIME && trk[2].p[P_E4] > 0);

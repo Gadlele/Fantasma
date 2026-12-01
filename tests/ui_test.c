@@ -6133,10 +6133,10 @@ static int test_roles(void)
     bad += check("  DRONE on a kit: the kit's four", ok);
     /* the parts at power-on (TRK_DEF, main.c; Fantasma 2.0): DRONE's DRONE, ANALOG's WARM PAD, the bells, a kit */
     ok = TRK_DEF[0][0] == ENGI_DRONE && str_eq(ENGINES[ENGI_DRONE]->presets[TRK_DEF[0][1]].name, "DRONE") &&
-         TRK_DEF[1][0] == ENGI_GOLANA && str_eq(ENGINES[ENGI_GOLANA]->presets[TRK_DEF[1][1]].name, "SOFT PAD") &&
+         TRK_DEF[1][0] == ENGI_GOLANA && str_eq(ENGINES[ENGI_GOLANA]->presets[TRK_DEF[1][1]].name, "WARM LEAD") &&
          TRK_DEF[2][0] == ENGI_CHIME && TRK_DEF[3][0] == ENGI_DRUM &&
          TRK_DEF[3][2] == 0 && str_eq(PATTERNS[13].name, "DRONE") && trk[3].step[0].time == ST_REST;
-    bad += check("  power-on parts: DRONE's DRONE, GOLANA's SOFT PAD, CHIME's GLASS, a kit, its steps empty", ok);
+    bad += check("  power-on parts: DRONE's DRONE, GOLANA's WARM LEAD, CHIME's GLASS, a kit, its steps empty", ok);
     {   /* the DRUMS track starts with empty steps (the DRONE pattern is still in SAVE > PHRASES for whoever wants it) */
         track_t *t = &trk[3];
         uint32_t i;

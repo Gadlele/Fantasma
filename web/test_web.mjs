@@ -970,8 +970,8 @@ async function editorTracks() {
   const info = E.parse[C.INFO](await rq(E.req.info()));
   const tr = E.parse[C.TRACK](await rq(E.req.track()));
   ok(info.ntrk === 4 && tr.sel === 0 && tr.ntrk === 4 && tr.tracks[0].engine === 14 && tr.tracks[0].preset === 0
-    && tr.tracks[1].engine === 15 && tr.tracks[1].preset === 0 && tr.tracks[2].engine === 16 && tr.tracks[3].engine === 10 && tr.tracks[3].preset === 0,
-    "tracks: INFO NTRK, TRACK lists 4 parts (Fantasma 2.0: DRONE, GOLANA SOFT PAD, CHIME GLASS, track 4: DRUM)");
+    && tr.tracks[1].engine === 15 && tr.tracks[1].preset === 8 && tr.tracks[2].engine === 16 && tr.tracks[3].engine === 10 && tr.tracks[3].preset === 0,
+    "tracks: INFO NTRK, TRACK lists 4 parts (Fantasma 2.0: DRONE, GOLANA WARM LEAD, CHIME GLASS, track 4: DRUM)");
   /* the v1 commands follow the selected track */
   const d0 = E.parse[C.DUMP](await rq(E.req.dump()), info);
   const t1 = E.parse[C.TRACK](await rq(E.req.track(1)));

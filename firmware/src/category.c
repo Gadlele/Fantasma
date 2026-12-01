@@ -46,7 +46,7 @@ static const char *const PRESET_CAT[18] = {
 #endif
     "PPPPPPPPPPPP",              /* 14 DRONE (Fantasma 2.0): DRONE, FIFTHS, OCTAVES, DEEP, HOLLOW, GLOW, TIDE, RUST, VESSEL, HUM,
                                   * WIND HUM, SHADOW */
-    "PPPPPPPPPPLLLLLL",          /* 15 GOLANA (Fantasma 2.0): SOFT PAD .. GLASS PAD, GLIDE LEAD .. BREATH LEAD */
+    "PPPPPPPPLLLLLLLL",          /* 15 GOLANA (Fantasma 2.0): SOFT PAD .. SWELL (DRONE's), WARM LEAD .. DUSK SAW (PAD's) */
     "UUUUUUUUUUUUUU",            /* 16 CHIME (Fantasma 2.0): GLASS .. RING MOD */
     "LLBBKKPD",                  /* 17 ADPCM: SQUARE LEAD, PULSE LEAD, SAW BASS, SUB BASS, SOFT SINE, ORGAN, ECHO PAD,
                                   * NOISE HAT */

@@ -1835,14 +1835,14 @@ function makeMockDevice(opt = {}) {
         E("WAVE2", ["SAW", "SQR", "TRI", "MIX"], 0), E("MOD", ["OFF", "RING", "SYNC", "R+S"], 0), D("SEMI", F.SEMI, -24, 24, 0),
         D("TUNE", F.INT, -63, 63, 0, null, "ct"), D("OSC2", F.PCT, 0, 127, 0), D("SUB", F.PCT, 0, 127, 0)],
       presets: [
-        P("SOFT PAD", [2, 12, 0, 0, 0, 10, 60, 0], [92, 100, 120, 105], 0, 5), P("PHASE PAD", [0, 0, 0, 0, 0, 7, 100, 0], [88, 100, 118, 102], 0, 5),
-        P("SYNC PAD", [0, 0, 0, 2, 5, 0, 127, 0], [45, 90, 105, 85], 0, 5), P("OLD STRINGS", [0, 0, 0, 0, 12, 4, 80, 0], [86, 100, 120, 100], 0, 5),
-        P("AGED PAD", [0, 0, 0, 0, 0, 6, 100, 40], [98, 100, 122, 108], 0, 5), P("DARK UNISON", [0, 0, 0, 0, -12, 0, 70, 0], [95, 100, 124, 105], 0, 5),
-        P("POLY CHORUS", [1, 30, 0, 0, 0, 0, 0, 70], [8, 90, 110, 80], 0, 5), P("WORN TAPE", [2, 18, 0, 0, 12, 0, 22, 45], [4, 104, 70, 92], 0, 5),
-        P("80S BRASS", [0, 0, 0, 0, 0, 9, 110, 0], [50, 90, 112, 65], 0, 6), P("GLASS PAD", [3, 24, 2, 0, 12, 3, 30, 0], [90, 100, 120, 108], 0, 5),
-        P("GLIDE LEAD", [1, 35, 0, 0, 7, 6, 70, 0], [10, 70, 120, 55], 1, 4), P("WARM LEAD", [2, 22, 2, 0, 12, 0, 35, 0], [30, 70, 120, 70], 1, 4),
-        P("DRIFT LEAD", [0, 0, 1, 0, 7, 0, 55, 0], [6, 85, 122, 60], 1, 4), P("SUPERSAW", [0, 0, 0, 0, 0, 11, 120, 35], [4, 90, 124, 72], 0, 4),
-        P("MORPH LEAD", [4, 40, 2, 0, -12, 0, 30, 0], [20, 80, 115, 70], 1, 4), P("BREATH LEAD", [2, 10, 2, 0, 12, 5, 25, 0], [35, 80, 110, 75], 1, 4)] },
+        P("SOFT PAD", [2,  12,  0,  0,  0,  10,  60,  0], [92,  100,  120,  105], 0, 5), P("DARK UNISON", [0,  0,  0,  0,  -12,  0,  70,  0], [95,  100,  124,  105], 0, 5),
+        P("AGED PAD", [0,  0,  0,  0,  0,  6,  100,  40], [98,  100,  122,  108], 0, 5), P("WORN TAPE", [2,  18,  0,  0,  12,  0,  22,  45], [4,  104,  70,  92], 0, 5),
+        P("SLOW BLOOM", [0,  0,  0,  0,  7,  6,  80,  30], [108,  100,  124,  112], 0, 5), P("FROZEN", [3,  8,  2,  0,  12,  4,  40,  70], [100,  100,  127,  118], 0, 5),
+        P("DEEP DRONE", [0,  0,  0,  0,  -12,  5,  90,  90], [90,  100,  127,  115], 1, 5), P("SWELL", [0,  0,  1,  0,  0,  8,  70,  20], [86,  100,  122,  110], 0, 5),
+        P("WARM LEAD", [2,  22,  2,  0,  12,  0,  35,  0], [40,  80,  120,  88], 1, 4), P("BREATH LEAD", [2,  10,  2,  0,  12,  5,  25,  0], [45,  80,  110,  90], 1, 4),
+        P("GLASS LEAD", [3,  30,  2,  0,  12,  0,  40,  0], [25,  90,  110,  92], 1, 4), P("HAZE LEAD", [2,  15,  2,  0,  0,  7,  40,  0], [55,  90,  115,  98], 1, 4),
+        P("GHOST FLUTE", [3,  0,  2,  0,  12,  0,  20,  0], [45,  85,  118,  85], 1, 4), P("DRIFT LEAD", [0,  0,  1,  0,  7,  0,  55,  0], [35,  85,  120,  88], 1, 4),
+        P("DEW LEAD", [3,  45,  2,  0,  19,  0,  30,  0], [10,  95,  60,  98], 1, 4), P("DUSK SAW", [0,  0,  0,  0,  7,  0,  30,  20], [38,  90,  115,  92], 1, 4)] },
     { name: "CHIME", titles: ["CHIME", "GEN"], edit: [E("MODE", ["RING", "FM", "R+FM"], 1),
         E("RATIO", ["1", "1.41", "2", "2.76", "3.5", "4.2", "5.4", "7.1"], 4), D("INDEX", F.PCT, 0, 127, 30), D("FDBK", F.PCT, 0, 127, 0),
         D("DENS", F.INT, 0, 100, 0, null, "%"), D("EVOLVE", F.INT, 0, 100, 20, null, "%"),
@@ -2007,8 +2007,8 @@ function makeMockDevice(opt = {}) {
     st.bank[slot] = snapshot(name);
     clearSteps(); st.p[29] = 16;
   });
-  /* the power-on sounds (engines.c TRK_DEF; Fantasma 2.0): DRONE's DRONE, GOLANA SOFT PAD, CHIME GLASS, a DRUM kit */
-  [[1, ENG.findIndex((e) => e.name === "GOLANA"), 0], [2, ENG.findIndex((e) => e.name === "CHIME"), 0], [3, ENG.findIndex((e) => e.name === "DRUM"), 0], [0, ENG.findIndex((e) => e.name === "DRONE"), 0]].forEach(([i, e, p]) => { st.sel = i; setEngine(e); applyPreset(p); });
+  /* the power-on sounds (engines.c TRK_DEF; Fantasma 2.0): DRONE's DRONE, GOLANA WARM LEAD, CHIME GLASS, a DRUM kit */
+  [[1, ENG.findIndex((e) => e.name === "GOLANA"), 8], [2, ENG.findIndex((e) => e.name === "CHIME"), 0], [3, ENG.findIndex((e) => e.name === "DRUM"), 0], [0, ENG.findIndex((e) => e.name === "DRONE"), 0]].forEach(([i, e, p]) => { st.sel = i; setEngine(e); applyPreset(p); });
   /* the device powers on with its sequencers empty (TRK_DEF suggests no pattern); the mock starts as a little demo
      to look at: track 1 with the ACID pattern (as SAVE > PHRASES would load it), the pad left, the bells right; track 4
      (the kit) empty, as on the device */
