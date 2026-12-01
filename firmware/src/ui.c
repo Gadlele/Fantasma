@@ -545,7 +545,8 @@ static void dg_write(track_t *t);
 static void dg_dice(track_t *t);
 static void dg_anchor(track_t *t);
 static void dg_poll(void);
-static int dice_page(const page_t *pg);              /* (Fantasma 2.0) SEQ > DICE (dice.c) */
+static int dice_page(const page_t *pg);              /* (Fantasma 2.0) HOME > SCENE (dice.c) */
+static int dice_new(void);                           /* .. its WHAT is NEW (a whole new scene) */
 static void dice_roll(int key);
 static void dice_swap(void);
 static void dice_poll(void);

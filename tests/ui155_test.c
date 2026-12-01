@@ -178,9 +178,13 @@ static int select_page(void)
 
     go_home(); frame();
     turn(EN_SELECT, 1);
-    ok = title_is("MIXER");
+    ok = title_is("SCENE");
     turn(EN_SELECT, 1);
-    ok &= ui.home;                                      /* (Fantasma 2.0: HOME > MIXER > HOME) */
+    ok &= title_is("SCENE 2");
+    turn(EN_SELECT, 1);
+    ok &= title_is("MIXER");
+    turn(EN_SELECT, 1);
+    ok &= ui.home;                                      /* (Fantasma 2.0: HOME > SCENE > SCENE 2 > MIXER > HOME) */
     turn(EN_SELECT, -1);
     ok &= title_is("MIXER");
     go_title("SONG"); frame();
@@ -195,7 +199,7 @@ static int select_page(void)
     b0 = song.g[G_BPM];
     turn(EN_K1, 1);
     ok &= song.g[G_BPM] == b0 + 1;                      /* CLOCK's KNOB 1: the tempo */
-    bad += check("  PAGE: HOME -> MIXER -> HOME; GLO's round SONG CLOCK AMBI .. CHORUS, back too; CLOCK's KNOB 1 the tempo", ok);
+    bad += check("  PAGE: HOME -> SCENE -> SCENE 2 -> MIXER -> HOME; GLO's round SONG CLOCK AMBI .. CHORUS, back too; CLOCK's KNOB 1 the tempo", ok);
 
     go_title("EDIT 1"); frame();
     for (i = 0; i < 12u && ok; i++) {                   /* EDIT's pages: only the ones the engine shows */

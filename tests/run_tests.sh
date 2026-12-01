@@ -322,7 +322,7 @@ if [ -f build/gen/felucca_tables.h ]; then
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -Itests -o "$OUT/chfx_test" tests/chfx_test.c -lm
     run "each channel its delay and reverb (2.0): BUS / CHAN, the lanes, tails to silence, never running away, the project" "$OUT/chfx_test"
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -Itests -o "$OUT/dice_test" tests/dice_test.c -lm
-    run "SEQ > DICE (2.0): WHO and WHAT alone, KEY NEW for all, BEFORE / NOW, EVOLVE" "$OUT/dice_test"
+    run "HOME > SCENE (2.0): WHO and WHAT alone, NEW a whole scene, KEY NEW for all, BEFORE / NOW, EVOLVE" "$OUT/dice_test"
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -Itests -o "$OUT/fenv_test" tests/fenv_test.c -lm
     run "ENV > FILT ENV (2.0): = ENV as before, its own on the filter, the page, a user preset, a project" "$OUT/fenv_test"
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/ratchet_test" tests/ratchet_test.c -lm

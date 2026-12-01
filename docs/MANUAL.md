@@ -59,14 +59,11 @@ installer](https://gadlele.github.io/Fantasma/install/). Building: [BUILDING.md]
 - **Quick layers:** hold FX, GLO, SCL, EDIT, REC or SEQ for shortcuts on the keys and knobs, or double-tap it to
   keep the layer open; one-step undo (SAVE held); REC on every page; OCT+ confirms, OCT- goes back; what can be
   pressed breathes softly instead of blinking
-- **The ambient machine** (Fantasma): SEQ has a fourth page, **AMBIENT** (STEP, DETAIL, AUTOMATION, AMBIENT). **OCT+** draws the **Pad**,
-**Echoes** and the **Noise** anew: one random ROOT and one soft SCALE (MAJ, MIN, DOR, MIX, PEN, MPEN, PHRY, LYD) for all three, an engine
-and a sound at random for each among those they may use (never a kit), the Pad's progression (DENS, BARS, CHORDS, SEED) and Echoes' bells
-(DENS, EVOLVE, RANGE, SEED) switched on, a slow ATK and a long REL on the Pad, reverb on both and delay on Echoes. The Noise gets an AMBI
-sound with REL at its top and one note of the scale, which goes on for ever. The **Lead** gets the same ROOT and SCALE (only those: you can play
-along on it); its sound, the BPM and the global reverb are yours: not touched. **Nothing starts the transport**: the generators have their own clock (below). Press again for another machine; **OCT-** is
-**STOP**: the Pad's and Echoes' DENS to 0, the Noise's REL to 64 and its note let go (the transport and the Lead are not touched; HOME
-leaves the page).
+- **The ambient machine** (Fantasma; 2.0: HOME › SCENE with WHAT **NEW**, below): OCT+ draws a whole scene: one
+  random ROOT and one soft SCALE for all four channels, each a sound of its own list (never a kit), PAD's progression
+  and BELLS' bells switched on, slow attacks and long releases, reverb and delay, DRONE one note of the scale at INF,
+  the ambience on. DRUMS get the ROOT and SCALE only; the BPM is yours. **Nothing starts the transport**: the
+  generators have their own clock (below). OCT- goes back to the scene before (and again forward).
 - **The generators' own clock** (Fantasma): the Pad's progression and Echoes' bells run **with the transport stopped** too, one step every
 DIV at the project's BPM, from the moment DENS is above 0 and until it is back to 0 (what they hold then lets go). PLAY takes over as
 before: the generators start again with it. With an external clock and the transport stopped they run at the BPM of the project.
@@ -373,17 +370,18 @@ DUST KIT, TAPE KIT, DUB KIT, WOOD KIT, CLICK KIT.
 - At power-on both are CHAN; a project of Fantasma 1.x loads as BUS and sounds as it did. GLO › AMBI 2's **TO** says
   which channel's reverb the ambience goes to (CHAN).
 
-**DICE** (Fantasma 2.0, SEQ › DICE, after AMBIENT): roll the dice on the channels you pick.
+**SCENE** (Fantasma 2.0, HOME › SCENE: HOME's round is HOME, SCENE, SCENE 2, MIXER): make a scene or roll the dice
+on the channels you pick.
 - **WHO**: ALL, DRONE, PAD, BELLS, DRUMS, DRN+PAD, PAD+BEL, NO DRUMS.
-- **WHAT**: **SOUND** (sometimes another of the channel's sounds, then its values moved; the generators, the sends
+- **WHAT**: **NEW** (a whole new scene, the ambient machine above; WHO, AMOUNT and KEY aside), **SOUND** (sometimes another of the channel's sounds, then its values moved; the generators, the sends
   and the key stay), **NOTES** (the drone a new note of the scale; PAD's progression and BELLS' bells a new SEED, their
   EVOLVE moved; DRUMS' EUCLID moved and written, or a random beat), **FX** (the sends, the channel's delay and reverb,
   now and then a modulation on the INSERT), or **ALL**.
 - **AMOUNT**: how far a roll goes. **KEY**: KEEP, or NEW (one new ROOT and SCALE for all four channels, the drone
   retuned).
-- **OCT+** rolls. **OCT-** is **BEFORE / NOW**: the channels as they were before the last roll, and again as it left
-  them, each press the other.
-- **DICE 2 › EVOLVE**: OFF, or a roll by itself every 1, 2, 4, 8 or 16 bars (at the project's BPM, with the transport
+- **OCT+** goes. **OCT-** is **BEFORE / NOW**: the channels as they were before the last roll or scene (their engines
+  and the ambience too), and again as it left them, each press the other.
+- **SCENE 2 › EVOLVE**: OFF, or a roll by itself every 1, 2, 4, 8 or 16 bars (at the project's BPM, with the transport
   stopped too; KEY kept).
 - Not saved with the project: what the dice made is.
 

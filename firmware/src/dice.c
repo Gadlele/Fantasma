@@ -1,13 +1,18 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Gadlele */
-/* Fantasma 2.0: SEQ > DICE, the dice of the whole thing, a page of its own (after AMBIENT; JIANT's dice in mind).
- *   DICE    WHO (ALL, DRONE, PAD, BELLS, DRUMS, DRN+PAD, PAD+BEL, NO DRUMS: the channels rolled), WHAT (ALL, SOUND,
- *           NOTES, FX), AMOUNT (how far a roll moves things), KEY (KEEP: the channels' ROOT and SCALE stay; NEW: one new
- *           key for all four, the drone retuned)
- *   DICE 2  EVOLVE (OFF, every 1 2 4 8 16 bars at the project's BPM: a roll by itself, KEY kept; with the transport
- *           stopped too: the generators play)
+/* Fantasma 2.0: HOME > SCENE, the ambient machine and the dice of the whole thing in one (JIANT's dice in mind), in
+ * HOME's round (HOME, SCENE, SCENE 2, MIXER ..).
+ *   SCENE    WHO (ALL, DRONE, PAD, BELLS, DRUMS, DRN+PAD, PAD+BEL, NO DRUMS: the channels rolled), WHAT (NEW, ALL,
+ *            SOUND, NOTES, FX), AMOUNT (how far a roll moves things), KEY (KEEP: the channels' ROOT and SCALE stay;
+ *            NEW: one new key for all four, the drone retuned)
+ *   SCENE 2  EVOLVE (OFF, every 1 2 4 8 16 bars at the project's BPM: a roll by itself, KEY kept; with the transport
+ *            stopped too: the generators play), the ghost
  * OCT+ rolls. OCT- is BEFORE / NOW: the four channels as they were before the last roll, and again as it left them
- * (each press the other). What a roll moves, on the channels WHO names:
+ * (each press the other). What a roll does:
+ *   NEW     a whole new scene, the ambient machine (ui.c ambient_random: a key, each channel a sound of its own list,
+ *           the generators on, the drone's note at INF, the AMBI layer a scene), WHO AMOUNT and KEY aside; its
+ *           BEFORE has the engines and the AMBI layer too
+ * the others move, on the channels WHO names:
  *   SOUND   AMOUNT % of the time another of the channel's sounds; then each of the engine's values (and its own pages':
  *           DRONE's FILTER, GOLANA's FILTER and TONE, CHIME's TONE) moved by up to AMOUNT % of its range (a name, as
  *           often). The generators' settings, the sends and the key stay
@@ -20,13 +25,14 @@
 enum { DI_WHO, DI_WHAT, DI_AMT, DI_KEY, DI_EVOLVE, DI_N };
 static const char *const N_DI_WHO[] = {"ALL", "DRONE", "PAD", "BELLS", "DRUMS", "DRN+PAD", "PAD+BEL", "NO DRUMS", 0};
 static const uint8_t DI_MASK[8] = {0xF, 1, 2, 4, 8, 3, 6, 7};
-static const char *const N_DI_WHAT[] = {"ALL", "SOUND", "NOTES", "FX", 0};
+static const char *const N_DI_WHAT[] = {"NEW", "ALL", "SOUND", "NOTES", "FX", 0};
+enum { DW_NEW, DW_ALL, DW_SOUND, DW_NOTES, DW_FX };
 static const char *const N_DI_KEY[] = {"KEEP", "NEW", 0};
 static const char *const N_DI_EV[] = {"OFF", "1 BAR", "2 BARS", "4 BARS", "8 BARS", "16 BARS", 0};
 static const uint8_t DI_EV_BARS[6] = {0, 1, 2, 4, 8, 16};
 static const param_desc_t DI_P[DI_N] = {
     {"WHO", F_ENUM, 0, 7, 0, N_DI_WHO, 0},
-    {"WHAT", F_ENUM, 0, 3, 0, N_DI_WHAT, 0},
+    {"WHAT", F_ENUM, 0, 4, 0, N_DI_WHAT, 0},
     {"AMOUNT", F_INT, 0, 100, 35, 0, "%"},
     {"KEY", F_ENUM, 0, 1, 0, N_DI_KEY, 0},
     {"EVOLVE", F_ENUM, 0, 5, 0, N_DI_EV, 0},
@@ -38,12 +44,17 @@ static struct {                                    /* BEFORE (or NOW, after OCT-
     uint8_t preset[NTRK];
     step_t drum[NSTEP];                            /* DRUMS' steps (NOTES may write them) */
     int16_t cf[NPART][CF_PER];
+    uint8_t eng[NTRK];                             /* (NEW changes them) the engines */
+#if FELUCCA_AMBI
+    int16_t al[AL_N];                              /* .. and the AMBI layer */
+#endif
     uint8_t valid, now;                            /* a roll was made; showing NOW (1) or BEFORE (0) */
     uint32_t ev_ms;                                /* EVOLVE: when the last roll was */
 } di __attribute__((section(".pool")));
 static int16_t *dice_val(uint32_t id) { return &di_v[id % DI_N]; }
 static const param_desc_t *dice_pdesc(uint32_t id) { return &DI_P[id % DI_N]; }
 static int dice_page(const page_t *pg) { return pg->scope == SC_DICE; }
+static int dice_new(void) { return di_v[DI_WHAT] == DW_NEW; }
 
 static uint32_t di_rnd(uint32_t n) { return n ? rng() % n : 0u; }
 /* value id of track t moved by up to amt % of its range (a name: another one, amt % of the time) */
@@ -70,9 +81,13 @@ static void di_take(void)                          /* BEFORE: the channels as th
     for (i = 0; i < NTRK; i++) {
         memcpy(di.p[i], trk[i].p, sizeof di.p[i]);
         di.preset[i] = trk[i].preset;
+        di.eng[i] = trk[i].eng_req;
     }
     memcpy(di.drum, trk[3].step, sizeof di.drum);
     memcpy(di.cf, cf.v, sizeof di.cf);
+#if FELUCCA_AMBI
+    memcpy(di.al, al.v, sizeof di.al);
+#endif
     di.valid = 1;
     di.now = 1;
 }
@@ -171,10 +186,17 @@ static void di_fx(track_t *t, uint32_t ti, uint32_t amt)
 static void dice_roll(int key)
 {
     static const uint8_t SCL[8] = {1, 2, 3, 4, 5, 6, 8, 9};   /* MAJ MIN DOR MIX PEN MPEN PHRY LYD */
-    uint32_t mask = DI_MASK[clamp(di_v[DI_WHO], 0, 7)], what = (uint32_t)clamp(di_v[DI_WHAT], 0, 3);
+    uint32_t mask = DI_MASK[clamp(di_v[DI_WHO], 0, 7)], what = (uint32_t)clamp(di_v[DI_WHAT], 0, 4);
     uint32_t amt = (uint32_t)clamp(di_v[DI_AMT], 0, 100), ti;
     if (chain_busy()) { ui_message("STOP TO EDIT"); return; }
     di_take();
+    if (what == DW_NEW) {                            /* a whole new scene: the ambient machine */
+        ambient_random();
+        di.ev_ms = fm1_ms;
+        ui.force = 1;
+        ui_message("NEW SCENE");
+        return;
+    }
     if (key) {
         int16_t root = (int16_t)di_rnd(12), scale = (int16_t)SCL[di_rnd(8)];
         for (ti = 0; ti < NTRK; ti++) {
@@ -188,16 +210,16 @@ static void dice_roll(int key)
         track_t *t = &trk[ti];
         if (!((mask >> ti) & 1u))
             continue;
-        if (what == 0u || what == 1u)
+        if (what == DW_ALL || what == DW_SOUND)
             di_sound(t, ti, amt);
-        if (what == 0u || what == 2u)
+        if (what == DW_ALL || what == DW_NOTES)
             di_notes(t, ti, amt);
-        if (what == 0u || what == 3u)
+        if (what == DW_ALL || what == DW_FX)
             di_fx(t, ti, amt);
     }
     di.ev_ms = fm1_ms;
     ui.force = 1;
-    ui_message("DICE ROLLED");
+    ui_message("SCENE ROLLED");
 }
 /* OCT-: BEFORE / NOW, the other each press */
 static void dice_swap(void)
@@ -209,7 +231,9 @@ static void dice_swap(void)
     }
     fm1_irq_off();
     for (i = 0; i < NTRK; i++) {
-        uint8_t pr = trk[i].preset;
+        uint8_t pr = trk[i].preset, en = trk[i].eng_req;
+        trk[i].eng_req = di.eng[i];                     /* (NEW's engines: the audio switches at its block) */
+        di.eng[i] = en;
         for (k = 0; k < P_COUNT; k++) {
             int16_t x = trk[i].p[k];
             trk[i].p[k] = di.p[i][k];
@@ -229,11 +253,18 @@ static void dice_swap(void)
             cf.v[i][k] = di.cf[i][k];
             di.cf[i][k] = x;
         }
+#if FELUCCA_AMBI
+    for (k = 0; k < AL_N; k++) {
+        int16_t x = al.v[k];
+        al.v[k] = di.al[k];
+        di.al[k] = x;
+    }
+#endif
     fm1_irq_on();
     di_drone_tune(&trk[0]);
     di.now ^= 1u;
     ui.force = 1;
-    ui_message(di.now ? "DICE: NOW" : "DICE: BEFORE");
+    ui_message(di.now ? "SCENE: NOW" : "SCENE: BEFORE");
 }
 /* the UI pass: EVOLVE, a roll every so many bars (KEY kept) */
 static void dice_poll(void)

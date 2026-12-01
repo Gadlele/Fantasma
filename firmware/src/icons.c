@@ -284,6 +284,7 @@ static uint32_t page_icon(const page_t *pg)
     case GR_SONG: return ICON_X_SONG;         /* SONG: the disc */
     case GR_EVENTS: return motion_icon();     /* AUTOMATION */
     case GR_AMBI: return ICON_X_SONG;         /* AMBIENT */
+    case GR_GHOST: return ICON_X_SONG;        /* (2.0) SCENE 2 */
     default: return ICON_NONE;
     }
 }

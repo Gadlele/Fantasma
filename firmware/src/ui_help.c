@@ -57,9 +57,8 @@ static const struct { const char *title, *hint; } HELP_PAGE[] = {
     {"STEP", "[REC]WRITE[K1]STEP[SEQ]DETAIL"},   /* (1.5.1: SEQ to DETAIL; 1.8: the keys write once armed) */
     {"DETAIL", "[PRESETS]STEP[K1]CHANCE+FILL"},   /* (1.5.5: the conditions past 100 %; Fantasma: no comma or slash, whose tails touch the battery) */
     {"AUTOMATION", "[K1]ROW[OCT+]DO[EDIT]DELETE"},
-    {"AMBIENT", "[OCT+]RANDOMIZE[OCT-]STOP"},
-    {"DICE", "[OCT+]ROLL[OCT-]BEFORE NOW"},       /* (Fantasma 2.0, dice.c) */
-    {"DICE 2", "[K1]EVERY N BARS[OCT+]ROLL"},
+    {"SCENE", "[K2]NEW OR ROLL[OCT+]GO[OCT-]BACK"},   /* (Fantasma 2.0, dice.c) */
+    {"SCENE 2", "[K1]EVERY N BARS[OCT+]GO"},
     {"MIXER", "[K4]MUTE[ALGO]TRACK[HOME]HOME"},
     {"CLOCK", "[SELECT]TEMPO[GLO]HOLD: TAP"},
     {"AMBI", "[K1]SCENE[K2]TONE[GLO]AMBI 2"},   /* (Fantasma 2.0: the ambience layer) */

@@ -1137,7 +1137,7 @@ static int test_tracks(void)
     int bad = 0;
     track_t before;
     ui_power_on();
-    open_family(FAM_TRK);
+    go_title("MIXER");                                  /* (2.0: HOME's round HOME SCENE SCENE 2 MIXER) */
     before = trk[0];
     turn(EN_PRESET, 1);
     bad += check("#94 MIXER: the PRESETS knob loads the next sound; the steps and the mix stay",
@@ -2810,7 +2810,8 @@ static int test_page_cycles(void)
               PAGES[i].scope == SC_DICE;                /* (Fantasma 2.0: DICE, DICE 2) */
         ok &= f != FAM_GLO || PAGES[i].graph == GR_SONG || PAGES[i].scope == SC_GLOBAL || PAGES[i].scope == SC_AMBI ||
               PAGES[i].scope == SC_CHFX;                /* (Fantasma 2.0: GLO the whole: SONG CLOCK AMBI FX MODE DLY REVERB CHORUS) */
-        ok &= f != FAM_TRK || PAGES[i].graph == GR_TRK;  /* HOME's: the MIXER */
+        ok &= f != FAM_TRK || PAGES[i].graph == GR_TRK || PAGES[i].scope == SC_DICE;   /* HOME's: SCENE, SCENE 2 (2.0),
+                                                         * the MIXER */
         ok &= PAGES[i].graph != GR_TRK || f == FAM_TRK;
         ui_power_on(); ui.home = 0; ui.page = (uint8_t)i; page_entered();
         ok &= FAM_BTN[cur_fam()] == (f == FAM_TRK ? B_HOME : f == FAM_GLO ? B_GLO : f == FAM_SEQ ? B_SEQ :
@@ -2857,10 +2858,10 @@ static int test_page_cycles(void)
         ok &= (i && i < NPAGES && PAGES[i].fam == FAM_GLO && page_visible(i) ? ui.page == i : str_eq(cur_page()->title, "SONG")) &&
               ui.fam_last[FAM_GLO] == ui.page;
         go_home(); ui.fam_last[FAM_TRK] = (uint8_t)i; press(B_HOME);
-        ok &= cur_page()->graph == GR_TRK && !ui.home;
+        ok &= str_eq(cur_page()->title, "SCENE") && !ui.home;
     }
     bad += check("1.2: a remembered page no longer in its family (or none) lands on the family's first (GLO: SONG), "
-                 "HOME always the MIXER first", ok);
+                 "HOME always its round's first (2.0: SCENE)", ok);
 
     /* AUTOMATION: + ADD CHANCE / RATCH, the knobs, EDIT: the step's fields only */
     ui_power_on();
@@ -2964,14 +2965,18 @@ static int test_product_ux(void)
     bad += check("REC in ABOUT does nothing (the document and its scroll stay)",
                  ui.menu == 2 && !ui.menu_scroll && song.rec == 0 && !transport_req);
     ui_power_on(); press(B_HOME);
-    bad += check("1.2: HOME tapped on HOME opens the four-channel MIXER", cur_page()->graph == GR_TRK && !ui.home &&
-                 cur_fam() == FAM_TRK && FAM_BTN[cur_fam()] == B_HOME);
+    ok = str_eq(cur_page()->title, "SCENE") && cur_fam() == FAM_TRK;
+    press(B_HOME);
+    ok &= str_eq(cur_page()->title, "SCENE 2");
+    press(B_HOME);
+    bad += check("1.2: HOME tapped on HOME: SCENE, SCENE 2 (2.0), then the four-channel MIXER", ok && cur_page()->graph == GR_TRK &&
+                 !ui.home && cur_fam() == FAM_TRK && FAM_BTN[cur_fam()] == B_HOME);
     int16_t len = TSEL->p[P_SLEN], send = TSEL->p[P_REV];
     turn(EN_K3, 1);
     bad += check("MIXER K3 edits reverb, never sequence length", TSEL->p[P_SLEN] == len && TSEL->p[P_REV] == send + 1);
-    press(B_HOME);                                      /* (Fantasma 2.0: HOME > MIXER > HOME; CLOCK and AMBI on GLO) */
+    press(B_HOME);                                      /* (Fantasma 2.0: HOME > SCENE > SCENE 2 > MIXER > HOME) */
     ok = ui.home && !ui.menu;
-    press(B_HOME);
+    press(B_HOME); press(B_HOME); press(B_HOME);
     ok &= cur_page()->graph == GR_TRK;
     go_title("ENV"); press(B_HOME);
     ok &= ui.home;
@@ -2985,7 +2990,7 @@ static int test_product_ux(void)
         ok &= song.g[G_BPM] == bpm + 1 && song.g[G_SWING] == swg + 1 && song.g[G_CLOCK] != clk && song.g[G_TUNE] == tune;
         song.g[G_CLOCK] = clk;
     }
-    bad += check("1.2: HOME cycles HOME > MIXER > HOME (Fantasma 2.0: CLOCK on GLO, BPM SWG CLK); from any other page HOME", ok);
+    bad += check("1.2: HOME cycles HOME > SCENE > SCENE 2 > MIXER > HOME (Fantasma 2.0: CLOCK on GLO, BPM SWG CLK); from any other page HOME", ok);
     hold(B_HOME);
     bad += check("1.2: HOME held still opens the menu", ui.menu == 1);
     ui_power_on();
@@ -4059,9 +4064,9 @@ static int test_ambient(void)
     ui_power_on();
     memcpy(&lead, &trk[3], sizeof lead);                /* (Fantasma 2.0: DRUMS, part 4, gets only ROOT / SCALE) */
     bpm = song.g[G_BPM];
-    go_page(GR_AMBI); frame();
-    ok &= str_eq(cur_page()->title, "AMBIENT") && act_cols() == 1u && str_eq(act_name(0), "RANDOM");
-    bad += check("ambient machine: the AMBIENT page (SEQ), one action: RANDOM", ok);
+    go_title("SCENE"); frame();                         /* (2.0: HOME > SCENE, WHAT NEW: the ambient machine) */
+    ok &= str_eq(cur_page()->title, "SCENE") && cur_page()->fam == FAM_TRK && dice_new();
+    bad += check("ambient machine: HOME > SCENE (2.0; SEQ's AMBIENT before), WHAT NEW at first", ok);
     for (i = 0; i < 60; i++) {
         track_t *pad = &trk[1], *ech = &trk[2], *dr = &trk[0];   /* (Fantasma 2.0: DRONE PAD BELLS DRUMS) */
         press(B_OCTUP); frames(48);
@@ -4069,7 +4074,7 @@ static int test_ambient(void)
                    dr->p[P_ROOT] == pad->p[P_ROOT] && dr->p[P_SCALE] == pad->p[P_SCALE];
         scales |= 1u << pad->p[P_SCALE];
         seen_root |= 1 << pad->p[P_ROOT];
-        engs |= 1u << pad->eng_req;
+        engs |= 1u << dr->eng_req;                      /* (2.0: PAD plays GOLANA; DRONE, DRONE or GOLANA) */
         eng_ok_ &= eng_allowed(1, pad->eng_req) && eng_allowed(0, dr->eng_req) && pad->eng_req != ENGI_DRUM && ech->eng_req == ENGI_CHIME;   /* (2.0: BELLS plays CHIME) */
         gen_ok &= pad->p[P_PDEN] > 0 && pad->p[P_PLEN] >= 0 && pad->p[P_PLEN] <= 8 && pad->p[P_VOICE] == V_POLY &&
                   pad->p[P_REV] >= 50 && ech->p[P_REV] >= 50 && !pad->p[P_MUTE] && !ech->p[P_MUTE] &&
@@ -4080,13 +4085,13 @@ static int test_ambient(void)
     }
     (void)seen_eng;
     bad += check("ambient machine: DRONE, PAD and BELLS share the ROOT and SCALE", root_ok);
-    bad += check("  .. over 60 draws every ROOT of a dozen shows up, several scales, several Pad engines (never a kit)",
-                 __builtin_popcount((unsigned)seen_root) >= 9 && __builtin_popcount(scales) >= 5 && __builtin_popcount(engs) >= 4 && eng_ok_);
+    bad += check("  .. over 60 draws every ROOT of a dozen shows up, several scales, DRONE's both engines (never a kit)",
+                 __builtin_popcount((unsigned)seen_root) >= 9 && __builtin_popcount(scales) >= 5 && __builtin_popcount(engs) >= 2 && eng_ok_);   /* (DRONE: more than one engine) */
     bad += check("  PAD's DENS / BARS and BELLS' DENS / EVOLVE / RANGE above zero, poly, with reverb; DRONE at INF; AMBI on", gen_ok);
     bad += check("  DRUMS get the same ROOT and SCALE and nothing else; the BPM is left alone", same);
     song.playing = 0; transport_req = 0;
     press(B_OCTUP); frames(48);
-    bad += check("  the transport is not started (the generators have their own clock); the page is left as it was", transport_req == 0u && !song.playing && cur_page()->graph == GR_AMBI);
+    bad += check("  the transport is not started (the generators have their own clock); the page is left as it was", transport_req == 0u && !song.playing && str_eq(cur_page()->title, "SCENE"));
     {   /* PAD's EVOLVE / SEED, DRONE: one of its sounds, REL at its top, one note of the scale going */
         track_t *pad = &trk[1], *nz = &trk[0];
         ok = 1;
@@ -4120,11 +4125,19 @@ static int test_ambient(void)
             bad += check("  REL card: INF on DRONE at its top, the number below it", ok);
         }
         nz->p[P_REL] = 127;
-        press(B_OCTUP); frames(48);
-        press(B_OCTDN); frames(48);
-        ok = pad->p[P_PDEN] == 0 && trk[2].p[P_E4] == 0 && nz->p[P_REL] == 64 && nz->seq_n == 0u && !al.v[AL_ON] &&
-             cur_page()->graph == GR_AMBI && !song.playing && transport_req == 0u;
-        bad += check("  OCT-: STOP (PAD's and BELLS' DENS 0, DRONE's REL 64 and its note let go, AMBI off; the page stays, the transport too)", ok);
+        {   /* (2.0) OCT-: BEFORE / NOW, the engines and the AMBI layer too (SEQ's AMBIENT had STOP) */
+            track_t b0 = trk[0], b1 = trk[1];
+            int16_t a0 = al.v[AL_SCENE];
+            press(B_OCTUP); frames(48);
+            ok = 1;
+            press(B_OCTDN); frames(48);
+            ok &= !memcmp(trk[0].p, b0.p, sizeof b0.p) && !memcmp(trk[1].p, b1.p, sizeof b1.p) && trk[0].eng_req == b0.eng_req &&
+                  al.v[AL_SCENE] == a0 && msg_is("SCENE: BEFORE") && str_eq(cur_page()->title, "SCENE") && !song.playing &&
+                  transport_req == 0u;
+            press(B_OCTDN); frames(48);
+            ok &= msg_is("SCENE: NOW");
+            bad += check("  OCT-: BEFORE, the scene as it was (engines and AMBI too), again NOW; the page and the transport stay", ok);
+        }
     }
     return bad;
 }
@@ -7235,18 +7248,12 @@ static int test_seq_tools(void)
     press(B_SEQ); frames(320);
     ok &= cur_page()->graph == GR_EVENTS && str_eq(cur_page()->title, "AUTOMATION");
     press(B_SEQ); frames(320);
-    ok &= cur_page()->graph == GR_AMBI && str_eq(cur_page()->title, "AMBIENT");   /* (Fantasma's) */
-    press(B_SEQ); frames(320);
-    ok &= str_eq(cur_page()->title, "DICE");                                       /* (Fantasma 2.0's) */
-    press(B_SEQ); frames(320);
-    ok &= str_eq(cur_page()->title, "DICE 2");
-    press(B_SEQ); frames(320);
-    ok &= str_eq(cur_page()->title, "STEP");
+    ok &= str_eq(cur_page()->title, "STEP");               /* (Fantasma 2.0: AMBIENT and DICE are HOME's SCENE now) */
     press(B_SEQ); frames(320);
     press(B_SEQ); frames(320);
     ok &= cur_page()->graph == GR_EVENTS;
-    bad += check("1.2: a tap on STEP: DETAIL (1.5.1), AUTOMATION, then STEP again (six SEQ pages with Fantasma's AMBIENT, DICE, DICE 2; the hint until the layer "
-                 "was opened)", ok);
+    bad += check("1.2: a tap on STEP: DETAIL (1.5.1), AUTOMATION, then STEP again (three SEQ pages: 2.0's SCENE is HOME's; the hint until "
+                 "the layer was opened)", ok);
     go_title("ENV"); frame();
     press(B_SEQ); frames(320);
     ok = cur_page()->graph == GR_EVENTS;                /* (the SEQ page shown last) */
@@ -7595,12 +7602,6 @@ static int test_layer_lock(void)
     ok &= str_eq(cur_page()->title, "DETAIL") && !ui.lock && !ui.layer;   /* (1.5.1) */
     press(B_SEQ); frames(400);
     ok &= str_eq(cur_page()->title, "AUTOMATION") && !ui.lock && !ui.layer;
-    press(B_SEQ); frames(400);
-    ok &= str_eq(cur_page()->title, "AMBIENT") && !ui.lock && !ui.layer;
-    press(B_SEQ); frames(400);
-    ok &= str_eq(cur_page()->title, "DICE") && !ui.lock && !ui.layer;   /* (Fantasma 2.0) */
-    press(B_SEQ); frames(400);
-    ok &= str_eq(cur_page()->title, "DICE 2") && !ui.lock && !ui.layer;
     press(B_SEQ);
     btn_down(B_SEQ); frames(500);
     ok &= ui.layer == LAYER_SEQ && !ui.lock;
@@ -10029,11 +10030,12 @@ static int test_home_tracks(void)
     if (trk[3].p[id] == v0) turn(EN_K2, 4);
     ok &= trk[3].p[id] != v0;
     bad += check("1.3 HOME > TRACKS: K1..K4 edit the selected track (HOME's four), ALGORITHM moves the selected row", ok);
-    press(B_HOME); ok = !ui.home && cur_page()->graph == GR_TRK;
-    press(B_HOME); ok &= ui.home;                       /* (Fantasma 2.0: CLOCK and AMBI on GLO) */
+    press(B_HOME); ok = !ui.home && str_eq(cur_page()->title, "SCENE");   /* (2.0: HOME SCENE SCENE 2 MIXER) */
+    press(B_HOME); press(B_HOME); ok &= cur_page()->graph == GR_TRK;
+    press(B_HOME); ok &= ui.home;
     frame();
     ok &= tr_px(3 + 22, tr_y(3) + 1) == T_THEME;
-    bad += check("1.3 HOME > TRACKS: HOME tapped still goes HOME > MIXER > HOME (the rows back)", ok);
+    bad += check("1.3 HOME > TRACKS: HOME tapped still goes round to HOME (SCENE, SCENE 2, MIXER; the rows back)", ok);
 
     ui_prefs |= PREF_LARGE;                             /* MENU > LARGE: the cards as on a list page, the rows */
     ui.force = 1; frame();

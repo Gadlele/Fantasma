@@ -2417,6 +2417,14 @@ static void draw_graph(void)
             cv_oy = 0;
             panel_note("TURN TO PICK", "[OCT+] CONFIRM", 0);
             break;
+        case GR_GHOST:                                  /* (2.0) SCENE 2: the ghost, and what OCT+ and OCT- do */
+            cv_oy = 0;
+            {
+                int32_t gh = (int32_t)graph_h() - 14, gw = gh * 4 / 5;
+                cv_ghost(120, 7, gw, gh, T_GRID, T_SURF, 0, 0, T_GRID);
+            }
+            panel_note("SCENE", dice_new() ? "[OCT+] NEW SCENE" : "[OCT+] ROLL", "[OCT-] BEFORE / NOW");
+            break;
         case GR_AMBI:
             cv_oy = 0;
             {   /* FANTASMA: the one ghost, eyes only, big and faint in the middle behind the text (drawn first) */

@@ -8,7 +8,7 @@ fixes, a new **X** may change how things are saved.
 - **The pages, arranged by what they touch**: **GLO** holds everything global, in a round: SONG, CLOCK (BPM, swing,
   clock), AMBI, AMBI 2, **FX MODE** (DLY and REV: CHAN or BUS), the bus DLY, REVERB and CHORUS. **FX** holds the
   selected channel's effects only: the sends, SLICER, INSERT, INSERT 2, CH DELAY, CH REVERB. **EDIT** the channel's
-  sound, as before; **HOME** goes HOME › MIXER.
+  sound, as before; **HOME** goes HOME › SCENE › SCENE 2 › MIXER.
 - **The channels' reverbs, cleaner**: the rasp is gone. SHIMMER's octave was made of 23 ms slices joined with a
   corner, a 43 Hz roughness on everything it fed (at the DRONE's SHIMMR 20 the reverb's tail was 40 % noise between
   the notes); now 35 ms slices with soft joins (about 5 %). The two swaying lines move smoothly instead of a sample at
@@ -76,13 +76,14 @@ fixes, a new **X** may change how things are saved.
   BELLS; DRUMS a room). **BUS** keeps one delay and one reverb for all, as in 1.x: every project before 2.0 loads so
   and sounds as it did. The AMBI layer sends to the reverb its TO names (AMBI 2). DRIVE and MOD per channel are FX's
   DIST and the INSERT (SOFT HARD FOLD FUZZ CRUSH, PHASR FLANG CHOR), as before.
-- **SEQ › DICE**, a page of its own: **WHO** (all four channels, one, or a few: DRN+PAD, PAD+BEL, NO DRUMS),
-  **WHAT** (ALL, SOUND, NOTES, FX), **AMOUNT**, **KEY** (KEEP, or NEW: one new key for all four); DICE 2's **EVOLVE**
-  rolls by itself every 1..16 bars. OCT+ rolls; OCT- is **BEFORE / NOW**, back and forth. SOUND keeps the generators,
-  the sends and the key; NOTES moves the drone's note, the progression's and the bells' seeds, the drums' EUCLID; FX
-  the sends, the channel's delay and reverb and now and then its INSERT.
-- The ambient machine plays the four channels: a DRONE note at INF, PAD's progression, the bells, and the
-  ambience on; OCT- STOP lets them all go.
+- **HOME › SCENE**, the ambient machine and the dice in one page, in HOME's round (HOME › SCENE › SCENE 2 › MIXER):
+  **WHO** (all four channels, one, or a few: DRN+PAD, PAD+BEL, NO DRUMS), **WHAT** (**NEW**: a whole new scene, the
+  ambient machine: a key, each channel a sound of its list, a DRONE note at INF, PAD's progression, the bells, the
+  ambience on; or ALL, SOUND, NOTES, FX to move what is there), **AMOUNT**, **KEY** (KEEP, or NEW: one new key for all
+  four); SCENE 2's **EVOLVE** goes by itself every 1..16 bars, with the ghost. OCT+ goes; OCT- is **BEFORE / NOW**,
+  back and forth, a NEW scene too (its engines and ambience as well). SOUND keeps the generators, the sends and the
+  key; NOTES moves the drone's note, the progression's and the bells' seeds, the drums' EUCLID; FX the sends, the
+  channel's delay and reverb and now and then its INSERT. SEQ is STEP, DETAIL, AUTOMATION again.
 
 ## 1.1 — 2026-10-16
 

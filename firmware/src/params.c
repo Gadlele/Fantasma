@@ -484,7 +484,7 @@ enum { SC_TRACK, SC_GLOBAL, SC_ENGINE, SC_STEP, SC_TRK, SC_AMBI, SC_CHFX, SC_DIC
                                                                       * SC_AMBI (Fantasma 2.0): the ambience layer's (al.v) */
 enum { GR_NONE, GR_ADSR, GR_LFO, GR_STEPS, GR_ARP, GR_SCALE, GR_FX, GR_ROLL, GR_BROWSE, GR_SLOTS, GR_USER, GR_TRK,
        GR_SLCR, GR_MOD, GR_PATS, GR_SONG, GR_TOOLS, GR_CHORD, GR_SLICES, GR_EVENTS,
-       GR_FMOP, GR_FMOP2, GR_FMENV, GR_INS, GR_AMBI };   /* (GR_STEPS: SEQ TOOLS' knobs; GR_FMOP..: FM6's operator pages, ui_fm6op.c) */
+       GR_FMOP, GR_FMOP2, GR_FMENV, GR_INS, GR_AMBI, GR_GHOST };   /* (2.0: GR_AMBI, SEQ's AMBIENT, gone: SCENE; GR_GHOST its SCENE 2) */   /* (GR_STEPS: SEQ TOOLS' knobs; GR_FMOP..: FM6's operator pages, ui_fm6op.c) */
 
 typedef struct {
     const char *title;
@@ -561,11 +561,12 @@ static const page_t PAGES[] = {
                                                              * (ui.c detail_on, ui_input.c sd_turn) */
     {"AUTOMATION", FAM_SEQ, SC_TRACK, GR_EVENTS, {0xFF, 0xFF, 0xFF, 0xFF}},  /* the locks, events, CHANCE and RATCH as a
                                                                              * list, PLAY and CLEAR (ui_events.c) */
-    {"AMBIENT", FAM_SEQ, SC_GLOBAL, GR_AMBI, {0xFF, 0xFF, 0xFF, 0xFF}},      /* Fantasma: OCT+ draws the Pad and Echoes anew (ui.c ambient_random) */
-    {"DICE", FAM_SEQ, SC_DICE, GR_NONE, {0, 1, 2, 3}},          /* (Fantasma 2.0, dice.c) WHO WHAT AMOUNT KEY; OCT+ roll, OCT- BEFORE / NOW */
-    {"DICE 2", FAM_SEQ, SC_DICE, GR_NONE, {4, 0xFF, 0xFF, 0xFF}},   /* .. EVOLVE */
     /* HOME's page (1.2): HOME tapped on HOME the MIXER (up to 1.1.5 GLO's; LEVEL PAN REV MUTE), again HOME (ui.c
      * home_tap). 1.2's CLOCK after it (up to 1.1.5 GLO > GLOBAL) is GLO's again since Fantasma 2.0, with AMBI */
+    {"SCENE", FAM_TRK, SC_DICE, GR_NONE, {0, 1, 2, 3}},         /* (Fantasma 2.0, dice.c) HOME's round: WHO WHAT AMOUNT KEY;
+                                                             * OCT+ a new scene (the ambient machine) or a roll, OCT- BEFORE /
+                                                             * NOW (SEQ's AMBIENT and DICE before) */
+    {"SCENE 2", FAM_TRK, SC_DICE, GR_GHOST, {4, 0xFF, 0xFF, 0xFF}},   /* .. EVOLVE, the ghost */
     {"MIXER", FAM_TRK, SC_TRK, GR_TRK, {0, 1, 2, 3}},
 };
 #define NPAGES (sizeof(PAGES) / sizeof(PAGES[0]))
