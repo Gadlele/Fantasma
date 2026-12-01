@@ -178,8 +178,8 @@ int main(void)
 
     reset();
     trk[0].step[0] = (step_t){{60}, 1, ST_NOTE, 0, 96, 0, 0};
-    bad += check("LIST captures the runtime: 13 objects (id 8 empty, id 9 the FM6 patches), runtime 3840 B (FUN10)",
-                 list(0, &len, &crc) == 0 && rep[2] == 13u && len == sizeof(project_store_t) && len == 3840u &&
+    bad += check("LIST captures the runtime: 25 objects (id 8 empty, id 9 the FM6 patches, 2.0: 10..21 projects E..P), runtime 3840 B (FUN10)",
+                 list(0, &len, &crc) == 0 && rep[2] == 25u && len == sizeof(project_store_t) && len == 3840u &&
                  crc == st_crc32(ED_BK_RAW, len));
     bad += check("an empty project slot lists as length 0", list(2, &len, &crc) == 0 && len == 0);
     bad += check("GET of the runtime copy", get(0, 0, 64) == 0);
@@ -280,6 +280,25 @@ int main(void)
     bad += check("a FUN10 project restores into slot 3 (flash and RAM)",
                  put_all(4, &st, sizeof st, st_crc32(&st, sizeof st)) == 0 && project_used(2) &&
                  !memcmp(&proj_slot[2], &st, sizeof st) && st_load(OBJ_PROJECT0 + 2, &proj_wire, sizeof proj_wire) == (int)sizeof st);
+    {   /* (Fantasma 2.0) project E..P: ids 10..21, flash only; restored, listed, read back and loaded */
+        uint32_t len, k;
+        const uint8_t *p;
+        char nb[16];
+        memcpy(proj_scratch.name, "FAR SLOT", 8);
+        proj_scratch.sum = proj_sum(&proj_scratch);
+        proj_pack(&st, &proj_scratch);
+        k = put_all(21, &st, sizeof st, st_crc32(&st, sizeof st));
+        p = ed_bk_object(21, &len);
+        bad += check("a project restores into slot P (id 21: flash only), named, listed in the archive, loads",
+                     k == 0 && project_used(15) && !project_used(14) && project_name(15, nb) && !strcmp(nb, "FAR SLOT") &&
+                     len == sizeof st && !memcmp(p, &st, sizeof st) &&
+                     st_load(OBJ_PROJECT4 + 11u, &proj_wire, sizeof proj_wire) == (int)sizeof st);
+        trk[1].step[3] = (step_t){0};
+        project_load(15);
+        bad += check("  .. and project P loads (its steps back)", trk[1].step[3].note[0] == 64 && proj_cur == 15u);
+        bad += check("  .. an empty P put back: slot P empty, listed empty",
+                     put_all(21, &st, 0, st_crc32(&st, 0)) == 0 && !project_used(15) && (ed_bk_object(21, &len), len == 0u));
+    }
     {   /* FUN8 of 1.0.x (3584 bytes, 91 parameters) and FUN9 of 1.1 (3648, 99): restore as FUN10, E0 at P_E0, lanes
          * 100 %, the four 1.2 parameters at their defaults; a FUN9 with 64 motion records keeps them all */
         static uint8_t v8[3584], v9[3648];
@@ -377,7 +396,7 @@ int main(void)
         bad += check("an id 9 of another layout is refused (2), the patches kept",
                      put_all(9, &got, sizeof got, st_crc32(&got, sizeof got)) == 2u && !upf_get(0, pk));
         bad += check("an id 9 of the wrong size is refused at begin (1)", put_begin(9, sizeof got - 4u, 0) == 1u);
-        bad += check("an id 10 is refused (1)", put_begin(10, 0, 0) == 1u);
+        bad += check("an id 22 is refused (1) (2.0: 10..21 are projects E..P)", put_begin(22, 0, 0) == 1u);
     }
     memcpy(&st, &proj_slot[2], sizeof st);
     erase_error = 1;

@@ -77,6 +77,7 @@ static uint32_t ed_unpack7(const uint8_t *a, uint32_t na, uint8_t *out, uint32_t
 }
 static uint8_t ed_smp_buf[512] __attribute__((aligned(4), section(".pool")));
 static uint32_t ed_smp_slot(uint32_t k) { return SMP_USER_BASE + k * SMP_USER_SIZE; }
+#define SMP_USER_N (FELUCCA_USER_SAMPLES ? SMP_USER_SLOTS : 0u)   /* (Fantasma 2.0: none, their flash is projects E..P) */
 static void ed_smp_inval(uint32_t k)
 {
     fm1_irq_off();
@@ -445,6 +446,15 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
     if (ed_menu_handle(cmd, a, na)) { ed_send(); return; }
     if (ed_learn_handle(cmd, a, na)) { ed_send(); return; }
     if (ed_palette_handle(cmd, a, na)) { ed_send(); return; }
+    if (!FELUCCA_USER_SAMPLES && (cmd == ED_SMP_BEGIN || cmd == ED_SMP_ERASE || cmd == ED_SMP_WRITE || cmd == ED_SMP_END) &&
+        na >= 1u && a[0] < SMP_USER_SLOTS) {               /* (Fantasma 2.0: no user samples; an older backup's are
+                                                         * answered and dropped, so its restore goes on: slot, [off,] rc 0) */
+        ed_b(a[0]);
+        if (cmd == ED_SMP_WRITE && na >= 4u) { ed_b(a[1]); ed_b(a[2]); ed_b(a[3]); }
+        ed_b(0);
+        ed_send();
+        return;
+    }
     switch (cmd) {
     case ED_MOTION: {
         track_t *t = &trk[a[0]]; uint32_t rc = 0;
@@ -603,14 +613,14 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
         break;
     case ED_SMP_BEGIN:                                     /* slot -> slot, rc */
     case ED_SMP_ERASE:
-        if (na < 1u || a[0] >= SMP_USER_SLOTS || !flash_ok)
+        if (na < 1u || a[0] >= SMP_USER_N || !flash_ok)
             return;
         ed_b(a[0]);
         ed_b(ed_flash_stop() || ed_smp_erase(a[0], cmd == ED_SMP_ERASE) ? 1u : 0u);
         break;
     case ED_SMP_WRITE: {                                   /* slot, off (3 x 7 bit), pack7 data -> slot, off, rc */
         uint32_t off, len, rc = 0, took;
-        if (na < 5u || a[0] >= SMP_USER_SLOTS || !flash_ok)
+        if (na < 5u || a[0] >= SMP_USER_N || !flash_ok)
             return;
         off = (uint32_t)a[1] | (uint32_t)a[2] << 7 | (uint32_t)a[3] << 14;
         len = ed_unpack7(a + 4, na - 4u, ed_smp_buf, 256u);
@@ -636,15 +646,15 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
         break;
     }
     case ED_SMP_END:                                       /* slot, pack7 header -> slot, rc */
-        if (na < 2u || a[0] >= SMP_USER_SLOTS || !flash_ok)
+        if (na < 2u || a[0] >= SMP_USER_N || !flash_ok)
             return;
         ed_b(a[0]);
         ed_b((uint32_t)ed_smp_end(a[0], a + 1, na - 1u));
         break;
     case ED_SMP_INFO:                                      /* -> per slot: zones (0 = empty), name, data KiB */
-        ed_b(SMP_USER_SLOTS);
+        ed_b(SMP_USER_N);
         ed_b(SMP_USER_SIZE / 1024u);
-        for (i = 0; i < SMP_USER_SLOTS; i++) {
+        for (i = 0; i < SMP_USER_N; i++) {
             const smp_user_hdr_t *h = (const smp_user_hdr_t *)smp_user_xip(i);
             char nm[9] = {0};
             uint32_t j;

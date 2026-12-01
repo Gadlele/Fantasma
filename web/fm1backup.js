@@ -6,7 +6,9 @@
 export const BACKUP_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 32, 33, 34];
 const BACKUP_IDS_V2 = BACKUP_IDS.filter((id) => id !== 9);              // 1.0..1.0.2, and their archives
 const BACKUP_IDS_V1 = BACKUP_IDS_V2.filter((id) => id !== 8);           // firmware before FM6, and its archives
-const idsOf = (n) => [BACKUP_IDS, BACKUP_IDS_V2, BACKUP_IDS_V1].find((ids) => ids.length === n) || null;
+// (Fantasma 2.0) 10..21: projects E..P (sixteen projects, A..P; 32..34, the user samples, listed empty there)
+export const BACKUP_IDS_V4 = [...BACKUP_IDS.slice(0, 10), ...Array.from({ length: 12 }, (_, i) => 10 + i), 32, 33, 34];
+const idsOf = (n) => [BACKUP_IDS_V4, BACKUP_IDS, BACKUP_IDS_V2, BACKUP_IDS_V1].find((ids) => ids.length === n) || null;
 export const BACKUP_CMD = { LIST: 65, GET: 66, PUT: 67 };
 const BACKUP_CHUNK = 256;
 export const bkU32 = (n) => Array.from({ length: 5 }, (_, i) => (n >>> (i * 7)) & (i === 4 ? 15 : 127));
@@ -131,9 +133,10 @@ export async function restoreBackup(request, file, onProgress = () => {}) {
         done += 512; onProgress(done, total);
       }
     } else {
-      if (o.id === 9) {                    // firmware before 1.0.3 does not take id 9 (rc 1 at begin, nothing written): skip it
-        const a = await ask([BACKUP_CMD.PUT, [0, o.id, ...bkU32(o.size), ...bkU32(o.crc)]]);
-        if (a[2] === 1) { done += o.size; onProgress(done, total); continue; }
+      if (o.id === 9 || (o.id >= 10 && o.id <= 21)) {   // firmware before 1.0.3 does not take id 9, one before Fantasma 2.0
+        const a = await ask([BACKUP_CMD.PUT, [0, o.id, ...bkU32(o.size), ...bkU32(o.crc)]]);   // projects E..P (rc 1 at
+        if (a[2] === 1 && (o.id === 9 || !o.size)) { done += o.size; onProgress(done, total); continue; }   // begin): skip
+        if (a[2] === 1) throw new Error("This firmware keeps 4 projects: project " + String.fromCharCode(65 + o.id - 6) + " of the backup has no place");
         bkCheck(a[2]);
       } else await put([0, o.id, ...bkU32(o.size), ...bkU32(o.crc)]);
       try {

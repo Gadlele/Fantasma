@@ -13,6 +13,10 @@
 #define NTRK NPART               /* tracks (the formats and the protocol count these): every track is a part */
 #define NSTEP 64
 #define HALF_FRAMES 128          /* I2S half buffer: 2.9 ms at 44.1 kHz (a key waits 0..1 half, then plays 1 half later) */
+#ifndef FELUCCA_USER_SAMPLES
+#define FELUCCA_USER_SAMPLES FELUCCA_SLICE   /* (Fantasma 2.0) the 3 user sample slots (eng_sample.c, the editor's upload):
+                                  * 0, none; their flash holds projects E..P (storage.c). SLICE needs them */
+#endif
 #ifndef FELUCCA_SLICE
 #define FELUCCA_SLICE 0          /* the SLICE engine (eng_slice.c), engine 13 (Fantasma: off by default; 1 builds it) */
 #endif
@@ -76,6 +80,8 @@
 #define DG_FEEL P_FM4_SUS
 #define ENGI_ADPCM 17u
 #define ENGI_DIGITAL 1u          /* reserved without FELUCCA_FM4: never selectable (eng_ok), its sounds load as FM6 */
+#define NPROJ 16u                /* (Fantasma 2.0) the projects, A..P (project.c); SONG plays A..D: */
+#define NPROJ_RAM 4u             /* .. those kept in RAM */
 #define NENG_SHOWN (NENGINES - !FELUCCA_FM4)   /* the engines one can pick: PRESETS, the EDIT layer, the editor,
                                                 * in the display order of engines.c ENGINE_ORDER */
 #define UP_SLOTS 32u             /* user presets (upreset.c) */

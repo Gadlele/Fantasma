@@ -554,6 +554,26 @@ int main(void)
     bad += check("failed project save keeps RAM and old flash", !strcmp(ui.msg, "SAVE ERROR") &&
                   !memcmp(&proj_slot[0], &old, sizeof old) && st_load(OBJ_PROJECT0, &got, sizeof got) == (int)sizeof got &&
                   !memcmp(&got, &old, sizeof got));
+    {   /* (Fantasma 2.0) project J (E..P: flash only): saved, renamed, found again after a power-on, loaded, erased */
+        char nb[16];
+        trk[0].step[0].note[0] = 67;
+        project_save_as(9, "DEEP NIGHT");
+        bad += check("2.0: project J saves (flash only, no RAM copy), named", !strcmp(ui.msg, "SAVED") && project_used(9) &&
+                     project_name(9, nb) && !strcmp(nb, "DEEP NIGHT") && st_load(OBJ_PROJECT4 + 5u, &got, sizeof got) == (int)sizeof got);
+        proj_far_used = 0;
+        memset(proj_far_name, 0, sizeof proj_far_name);   /* (a power-on: RAM gone) */
+        proj_far_scan();
+        trk[0].step[0].note[0] = 50;
+        project_load(9);
+        bad += check("  .. found again at power-on with its name, loads", project_used(9) && !project_used(10) &&
+                     project_name(9, nb) && !strcmp(nb, "DEEP NIGHT") && trk[0].step[0].note[0] == 67u && proj_cur == 9u);
+        project_rename(9, "DAWN");
+        bad += check("  .. renamed in place", project_name(9, nb) && !strcmp(nb, "DAWN") && !strcmp(ui.msg, "RENAMED"));
+        project_erase(9);
+        bad += check("  .. erased: empty, after a power-on too", !project_used(9) &&
+                     (proj_far_scan(), !project_used(9)) && !strcmp(ui.msg, "PROJECT J ERASED"));
+        trk[0].step[0].note[0] = 72;
+    }
     project_save(0);
     bad += check("successful project save publishes new RAM", !strcmp(ui.msg, "SAVED") &&
                   proj_import(&proj_scratch, &proj_slot[0], sizeof proj_slot[0]) &&

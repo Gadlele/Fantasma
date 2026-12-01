@@ -90,7 +90,7 @@ ambient machine. All AMBI sounds have REL 64 (half), so they let go as before un
   2-6 s, long releases). Lead: ANALOG SOFT LEAD, FLUTE, GLASS LEAD, MELLOW SAW. Pad: new CHAPEL PAD and STRING ORGAN (WHEEL), OOH CHOIR, MORPH CHOIR and ANGELS (VOICE), SLOW STRINGS FM (FM6; MIDI
   program numbers of FM6 stay as they were: F1..F8, then the bank). Echoes: the 15 BELL sounds (wooden: THUMB, TOY, HEARTH, AMBER, COPPER, SOFT TOLL; soft: SILK, COTTON, PETAL, HALO, DAWN,
   PRAYER, CLOISTER; bright but gentle: DEW, WIND CHIME). Add a little REV (the AMBI type for the longest tails).
-- **Presets:** factory presets, 32 user preset slots and 4 projects, named on the device (an FM6
+- **Presets:** factory presets, 32 user preset slots and **16 projects** (A–P; Fantasma 2.0, 4 before), named on the device (an FM6
   sound keeps its own patch in both); user presets get a category, and a project can get a random name; projects
   from every earlier version load. The PRESETS knob changes the sound from every page that is not a list.
   Turn the FM-1 off and on and the music is as you left it (MENU > RESTORE LAST, an autosave of its own,
@@ -240,7 +240,8 @@ In the order the device lists them:
 - **AMBI** (Fantasma, engine 3, where LOFI was; `FELUCCA_LOFI=1` builds LOFI instead): an ambient noise generator, a
   bed of white / pink / brown noise through a resonant filter with slow random swells (SWELL, RATE), and random pops
   (CRKL, POP, BAL): sea, wind, rain, fire, vinyl, crickets
-- **SAMPLE**: multisampled instruments (PIANO, FLUTE, SAX) and 3 user sample slots
+- **SAMPLE**: multisampled instruments (PIANO, FLUTE, SAX); the 3 user sample slots are gone in Fantasma 2.0 (their
+  flash holds projects E–P)
 - **VOICE**: formant oscillator, sung vowels
 - **TRIO**: 3 oscillators with ring modulation and sync, multimode filter
 - **WHEEL**: tonewheel-style organ; drawbar registrations, percussion, key click, drive, rotary speaker

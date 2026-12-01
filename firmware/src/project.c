@@ -919,6 +919,59 @@ static union {                               /* serialized main-loop work; no re
 #define proj_wire (proj_wire_u.s)
 static uint8_t proj_wire_gen;                /* +1 whenever proj_wire is rewritten (a backup's runtime copy lives there) */
 
+/* (Fantasma 2.0) sixteen projects, A..P: A..D as before (their RAM copies, proj_slot: SONG plays them), E..P in flash
+ * only (storage.c OBJ_PROJECT4.., where the user samples were), read (st_peek) when one is opened; whether each
+ * is saved and its name are kept here (persist_boot reads them, a save, a rename and an erase keep them right) */
+static uint16_t proj_far_used;                 /* (NPROJ, NPROJ_RAM: core.h) */
+static char proj_far_name[NPROJ - NPROJ_RAM][PROJ_NAME_LEN + 1u];
+#if FELUCCA_FLASH
+static uint32_t proj_obj(uint32_t slot) { return slot < NPROJ_RAM ? OBJ_PROJECT0 + slot : OBJ_PROJECT4 + (slot - NPROJ_RAM); }
+#endif
+static const project_store_t *proj_store(uint32_t slot)   /* slot's stored project, 0: none (E..P: storage.c st_peek's
+                                                         * buffer, until the next storage call) */
+{
+    slot %= NPROJ;
+    if (slot < NPROJ_RAM)
+        return &proj_slot[slot];
+#if FELUCCA_FLASH
+    if (flash_ok && (proj_far_used >> (slot - NPROJ_RAM) & 1u)) {
+        uint32_t n;
+        const uint8_t *b = st_peek(proj_obj(slot), &n);   /* (storage.c's buffer: proj_wire, the backup's, untouched) */
+        if (b && n == sizeof(project_store_t))
+            return (const project_store_t *)b;
+    }
+#endif
+    return 0;
+}
+static int proj_import_slot(project_t *q, uint32_t slot)
+{
+    const project_store_t *st = proj_store(slot);
+    return st && proj_import(q, st, sizeof *st);
+}
+static void proj_far_set(uint32_t slot, const char *name)   /* E..P: slot saved with name (0: erased) */
+{
+    if (slot < NPROJ_RAM || slot >= NPROJ)
+        return;
+    slot -= NPROJ_RAM;
+    proj_far_used = (uint16_t)(name ? proj_far_used | 1u << slot : proj_far_used & ~(1u << slot));
+    str_cpy(proj_far_name[slot], name ? name : "", PROJ_NAME_LEN + 1u);
+}
+#if FELUCCA_FLASH
+static void proj_far_scan(void)                 /* (2.0, persist_boot) E..P from flash: saved or not, their names */
+{
+    uint32_t i;
+    for (proj_far_used = 0, i = NPROJ_RAM; i < NPROJ; i++) {
+        char nb[PROJ_NAME_LEN + 1u];
+        proj_far_used |= (uint16_t)(1u << (i - NPROJ_RAM));   /* (so proj_store reads it) */
+        if (proj_import_slot(&proj_scratch, i)) {
+            proj_name_get(nb, (const uint8_t *)proj_scratch.name);
+            proj_far_set(i, nb);
+        } else
+            proj_far_set(i, 0);
+    }
+}
+#endif
+
 static void proj_steps(step_t *s)            /* a loaded sequence stays inside its fixed fields */
 {
     uint32_t i, j;
@@ -954,10 +1007,10 @@ static void proj_bound(project_t *q)
 /* slot from flash into RAM (format 7, or format 6 / 5 / 4 / 3 / 2 / 1 converted) */
 static void proj_fetch(uint32_t slot)
 {
-    project_store_t *q = &proj_slot[slot & 3u];
+    project_store_t *q = &proj_slot[slot % NPROJ_RAM];   /* (A..D: E..P have no RAM copy) */
     int n;
     proj_wire_gen++;
-    n = st_load(OBJ_PROJECT0 + (slot & 3u), &proj_wire, sizeof proj_wire);
+    n = st_load(OBJ_PROJECT0 + slot % NPROJ_RAM, &proj_wire, sizeof proj_wire);
     if (!proj_import(&proj_scratch, &proj_wire, n))
         memset(q->raw, 0, 4);
     else {
@@ -1007,6 +1060,7 @@ static void proj_kept_now(void);
 static int project_save_as(uint32_t slot, const char *name)
 {
     project_t *p = &proj_scratch;
+    slot %= NPROJ;
     if (transport_busy()) {                            /* a flash erase silences the audio and stalls the */
         ui_message("STOP TO SAVE");                     /* sequencer (storage_hw.c): only while stopped */
         return 1;
@@ -1021,23 +1075,30 @@ static int project_save_as(uint32_t slot, const char *name)
 
 #if FELUCCA_FLASH
     if (flash_ok) {
-        if (st_save(OBJ_PROJECT0 + (slot & 3u), &proj_wire, sizeof proj_wire)) {
+        if (st_save(proj_obj(slot), &proj_wire, sizeof proj_wire)) {
             ui_message("SAVE ERROR");
             return 2;
         }
-        memcpy(&proj_slot[slot & 3u], &proj_wire, sizeof proj_wire);
         proj_name_get(proj_name, (const uint8_t *)p->name);
-        proj_cur = (uint8_t)(slot & 3u);
-        pat_from_set((slot & 3u) + 1u);
+        if (slot < NPROJ_RAM)
+            memcpy(&proj_slot[slot], &proj_wire, sizeof proj_wire);
+        else
+            proj_far_set(slot, proj_name);
+        proj_cur = (uint8_t)slot;
+        pat_from_set(slot + 1u);
         proj_kept_now();
         ui_message("SAVED");
         return 0;
     }
 #endif
-    memcpy(&proj_slot[slot & 3u], &proj_wire, sizeof proj_wire);
+    if (slot >= NPROJ_RAM) {                            /* (E..P: in flash only) */
+        ui_message("SAVE ERROR");
+        return 2;
+    }
+    memcpy(&proj_slot[slot], &proj_wire, sizeof proj_wire);
     proj_name_get(proj_name, (const uint8_t *)p->name);
-    proj_cur = (uint8_t)(slot & 3u);
-    pat_from_set((slot & 3u) + 1u);
+    proj_cur = (uint8_t)slot;
+    pat_from_set(slot + 1u);
     proj_kept_now();
     ui_message("SAVED (RAM)");
     return 0;
@@ -1087,7 +1148,12 @@ static int project_info(uint32_t slot, char *b, uint16_t *len48, uint32_t *den, 
         memset(den, 0, NTRK * sizeof *den);
         memset(n, 0, NTRK);
     }
-    if (!proj_import(&proj_scratch, &proj_slot[slot & 3u], sizeof(project_store_t)))
+    slot %= NPROJ;
+    if (slot >= NPROJ_RAM && !len48 && !den) {          /* E..P, the name only: kept, no flash read */
+        str_cpy(b, proj_far_name[slot - NPROJ_RAM], PROJ_NAME_LEN + 1u);
+        return (int)(proj_far_used >> (slot - NPROJ_RAM) & 1u);
+    }
+    if (!proj_import_slot(&proj_scratch, slot))
         return 0;
     proj_name_get(b, (const uint8_t *)proj_scratch.name);
     for (k = 0; len48 && k < NTRK; k++)
@@ -1107,7 +1173,8 @@ static int project_rename(uint32_t slot, const char *name)
         ui_message("STOP TO SAVE");
         return 1;
     }
-    if (!proj_import(p, &proj_slot[slot & 3u], sizeof(project_store_t))) {
+    slot %= NPROJ;
+    if (!proj_import_slot(p, slot)) {
         ui_message("EMPTY SLOT");
         return 1;
     }
@@ -1116,13 +1183,19 @@ static int project_rename(uint32_t slot, const char *name)
     proj_wire_gen++;
     if (!proj_pack(&proj_wire, p)) { ui_message("SAVE FORMAT ERROR"); return 2; }
 #if FELUCCA_FLASH
-    if (flash_ok && st_save(OBJ_PROJECT0 + (slot & 3u), &proj_wire, sizeof proj_wire)) {
+    if (flash_ok && st_save(proj_obj(slot), &proj_wire, sizeof proj_wire)) {
         ui_message("SAVE ERROR");
         return 2;
     }
 #endif
-    memcpy(&proj_slot[slot & 3u], &proj_wire, sizeof proj_wire);
-    if (proj_cur == (slot & 3u))
+    if (slot < NPROJ_RAM)
+        memcpy(&proj_slot[slot], &proj_wire, sizeof proj_wire);
+    else {
+        char nb[PROJ_NAME_LEN + 1u];
+        proj_name_get(nb, (const uint8_t *)p->name);
+        proj_far_set(slot, nb);
+    }
+    if (proj_cur == slot)
         proj_name_get(proj_name, (const uint8_t *)p->name);
 #if FELUCCA_FLASH
     if (flash_ok) { ui_message("RENAMED"); return 0; }
@@ -1139,7 +1212,7 @@ static int project_rename(uint32_t slot, const char *name)
 static int project_erase(uint32_t slot)
 {
     uint32_t k;
-    slot &= 3u;
+    slot %= NPROJ;
     if (transport_busy()) {                            /* (a flash erase silences the audio: project_save_as) */
         ui_message("STOP TO ERASE");
         return 1;
@@ -1149,12 +1222,15 @@ static int project_erase(uint32_t slot)
         return 1;
     }
 #if FELUCCA_FLASH
-    if (flash_ok && st_save(OBJ_PROJECT0 + slot, &proj_wire, 0)) {
+    if (flash_ok && st_save(proj_obj(slot), &proj_wire, 0)) {
         ui_message("ERASE ERROR");
         return 2;
     }
 #endif
-    memset(&proj_slot[slot], 0, sizeof proj_slot[slot]);
+    if (slot < NPROJ_RAM)
+        memset(&proj_slot[slot], 0, sizeof proj_slot[slot]);
+    else
+        proj_far_set(slot, 0);
     if (proj_cur == slot)
         proj_cur = PROJ_NO_SLOT;
     for (k = 0; k < NTRK; k++)
@@ -1293,13 +1369,14 @@ static int project_new(void)
 static void project_load(uint32_t slot)
 {
 #if FELUCCA_FLASH
-    if (flash_ok && !proj_import(&proj_scratch, &proj_slot[slot & 3u], sizeof(project_store_t))) proj_fetch(slot);
+    slot %= NPROJ;
+    if (flash_ok && slot < NPROJ_RAM && !proj_import(&proj_scratch, &proj_slot[slot], sizeof(project_store_t))) proj_fetch(slot);
 #endif
-    if (!proj_import(&proj_scratch, &proj_slot[slot & 3u], sizeof(project_store_t))) { ui_message("EMPTY SLOT"); return; }
+    if (!proj_import_slot(&proj_scratch, slot % NPROJ)) { ui_message("EMPTY SLOT"); return; }
     proj_bound(&proj_scratch);                          /* a retained RAM slot of an older format: as from flash */
     if (!project_restore_runtime(&proj_scratch)) {
-        proj_cur = (uint8_t)(slot & 3u);
-        pat_from_set((slot & 3u) + 1u);
+        proj_cur = (uint8_t)(slot % NPROJ);
+        pat_from_set(slot % NPROJ + 1u);
     }
 }
 
@@ -1342,15 +1419,21 @@ static void persist_boot(void)                    /* before settings_init / pane
     }
     {   /* projects: fill empty RAM slots from flash, so the slot list is right after power-on */
         uint32_t i;
-        for (i = 0; i < 4u; i++)
+        for (i = 0; i < NPROJ_RAM; i++)
             if (!proj_import(&proj_scratch, &proj_slot[i], sizeof(project_store_t)))
                 proj_fetch(i);
+        proj_far_scan();
     }
     up_boot();                                     /* user presets */
 #endif
 }
 
-static int project_used(uint32_t slot) { return proj_import(&proj_scratch, &proj_slot[slot & 3u], sizeof(project_store_t)); }
+static int project_used(uint32_t slot)
+{
+    slot %= NPROJ;
+    return slot < NPROJ_RAM ? proj_import(&proj_scratch, &proj_slot[slot], sizeof(project_store_t))
+                            : (int)(proj_far_used >> (slot - NPROJ_RAM) & 1u);
+}
 
 /* Main loop only: no flash access or copies when the ISR changes rows. */
 static uint32_t chain_prepare(void)

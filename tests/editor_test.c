@@ -401,6 +401,22 @@ static int samples(void)
     smp_user_hdr_t h;
     reset(); memset(host_samples, 0, sizeof host_samples);
     for (i = 0; i < sizeof data; i++) data[i] = (uint8_t)(i * 37u);
+#if !FELUCCA_USER_SAMPLES
+    {   /* (Fantasma 2.0) no user samples, their flash is projects E..P: an older backup's samples are answered (rc 0)
+         * and dropped, nothing erased or written; INFO lists none */
+        int ok;
+        uint32_t w0 = host_writes, e0 = host_erases;
+        song.playing = 0; a[0] = 0;
+        ok = request(ED_SMP_BEGIN, a, 1) == 8u && !host_wire[6];
+        a[1] = 0; a[2] = 4; a[3] = 0;
+        n = 4u + pack7(data, 16u, a + 4);
+        ok &= request(ED_SMP_WRITE, a, n) == 11u && !host_wire[9];
+        ok &= request(ED_SMP_END, a, 2) == 8u && !host_wire[6] && host_writes == w0 && host_erases == e0 && !usr_nz[0];
+        ok &= request(ED_SMP_INFO, a, 0) >= 6u && host_wire[5] == 0;
+        bad += check("2.0: no user samples: BEGIN / WRITE / END answered and dropped, nothing written; INFO: none", ok);
+    }
+    goto presets;
+#endif
     song.playing = 1; host_progress = 0;
     bad += check("sample erase waits for STOP and refuses a stalled audio ISR",
                  request(ED_SMP_BEGIN, a, 1) == 8u && host_wire[6] != 0 && !host_erases && song.playing);
@@ -433,6 +449,9 @@ static int samples(void)
     bad += check("END cannot change published sample zones without BEGIN",
                  request(ED_SMP_END, a, n) == 8u && host_wire[6] == 2 && host_writes == 2 &&
                  usr_zone[0][0].rate == 65536u);
+#if !FELUCCA_USER_SAMPLES
+presets:
+#endif
     song.playing = 1; host_progress = 0; a[0] = 0; a[1] = 0;
     bad += check("user-preset STORE does not mutate RAM when audio cannot stop",
                  request(ED_UP_STORE, a, 2) == 8u && host_wire[6] == 2 && !up_used(0));

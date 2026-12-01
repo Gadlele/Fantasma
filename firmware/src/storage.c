@@ -18,7 +18,8 @@
 #define ST_PAYLOAD_MAX (ST_SECTOR - ST_PAYLOAD_OFF)
 
 /* flash map (FL_DATA 0x97000..0xDFFFF, FL_GLOB 0xFC000.., FL_AUTO 0xE5000..0xE6FFF, FL_VBANK 0xE7000): settings 0xFC000, projects
- * 0x97000..0x9EFFF, user sample slots 0xA0000..0xDBFFF (eng_sample.c), user preset banks 0xDC000..0xDFFFF (upreset.c),
+ * A..D 0x97000..0x9EFFF, (Fantasma 2.0) projects E..P 0xA0000..0xB7FFF in the user sample slots' place (0xA0000..0xDBFFF,
+ * eng_sample.c: none in Fantasma 2.0, FELUCCA_USER_SAMPLES 0; 0xB8000..0xDBFFF unused), user preset banks 0xDC000..0xDFFFF (upreset.c),
  * the user presets' FM6 patches (up_fm6.c, since 1.0.3): copy A 0x9F000, copy B 0xFE000; the autosave (project.c,
  * 1.2): A 0xE5000, B 0xE6000, above the OTA staging (0xE0000..0xE4FFF), in the margin the stock firmware's own update
  * stages into (only ever while the stock firmware runs: a later Felucca finds no valid copy and starts as without one).
@@ -29,7 +30,7 @@
  * The FM6 voice bank (1.4.1, fm6_vbank.c): 0xE7000, the sector above the autosave, with a commit record of the same
  * kind (type OBJ_FM6VB, not an st_load object); a new bank is first staged in the autosave's older copy (fm6_vbank.c). */
 enum { OBJ_SETTINGS, OBJ_PROJECT0, OBJ_UPRESET0 = OBJ_PROJECT0 + 4, OBJ_FM6BANK = OBJ_UPRESET0 + 2, OBJ_UPFM6,
-       OBJ_AUTOSAVE, OBJ_COUNT };
+       OBJ_AUTOSAVE, OBJ_PROJECT4, OBJ_COUNT = OBJ_PROJECT4 + 12 };   /* (Fantasma 2.0: projects E..P, OBJ_PROJECT4..) */
 #define OBJ_FM6VB 32u                          /* the voice bank's commit records (fm6_vbank.c; >= OBJ_COUNT: st_load
                                                 * never takes one, no object here takes its sectors) */
 
@@ -69,6 +70,8 @@ static uint32_t st_sector(uint32_t obj, uint32_t copy)  /* flash offset of copy 
         return copy ? 0xFE000u : 0x9F000u;
     if (obj == OBJ_AUTOSAVE)
         return 0xE5000u + copy * ST_SECTOR;
+    if (obj >= OBJ_PROJECT4)                             /* (Fantasma 2.0) projects E..P: where the user samples were */
+        return 0xA0000u + (obj - OBJ_PROJECT4) * 2u * ST_SECTOR + copy * ST_SECTOR;
     if (obj >= OBJ_UPRESET0)
         return 0xDC000u + (obj - OBJ_UPRESET0) * 2u * ST_SECTOR + copy * ST_SECTOR;
     return 0x97000u + (obj - OBJ_PROJECT0) * 2u * ST_SECTOR + copy * ST_SECTOR;
@@ -130,6 +133,18 @@ static int st_load(uint32_t obj, void *dst, uint32_t max)
     for (i = 0; i < h.len; i++)
         ((uint8_t *)dst)[i] = st_buf[i];
     return (int)h.len;
+}
+
+/* (Fantasma 2.0) the whole object read into st_buf and left there, no copy: its bytes, *len its length; 0 none. Valid
+ * until the next storage call (a save copies its source through st_buf) */
+static const uint8_t *st_peek(uint32_t obj, uint32_t *len)
+{
+    st_hdr_t h;
+    *len = 0;
+    if (obj >= OBJ_COUNT || st_current(obj, &h) < 0)
+        return 0;
+    *len = h.len;
+    return st_buf;
 }
 
 /* save into copy `to` (0 A, 1 B; -1: the one that is not the current copy, as st_save) */

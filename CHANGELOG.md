@@ -22,6 +22,11 @@ fixes, a new **X** may change how things are saved.
 - No more "HOLD [..] QUICK" after a tap of a layer's button.
 - **The second core takes a channel even alone** (MENU › SYSTEM › 2ND CORE ON, then a restart): the first core
   keeps the mix and the channels' delays and reverbs, so one busy channel no longer leaves the second idle.
+- **16 projects, A to P** (SAVE › PROJECT; 4 before): A–D as always, also what SONG plays; E–P new, in the flash the
+  user sample slots had. Projects A–D of Fantasma 1.x are where they were. The backup keeps all sixteen.
+- **No user sample slots**: no channel of 2.0 plays SAMPLE or GRAIN, so the three slots of samples loaded from the
+  editor are gone and their flash holds projects E–P. A 1.x project that used one plays a sine there (NO SAMPLE); the
+  samples of a 1.x backup are skipped when it is restored.
 - **BPM 30 to 39 play as set**: below 40 the sequencer, the drums, the arpeggiator and the synced delays ran at 120.
 - **A CPU counter, always on screen**: at the right of the tabs, **C1** the first core's load and **C2** the second's
   (MENU › SYSTEM › 2ND CORE; `--` when it is off), refreshed twice a second, in the accent from 85 %.

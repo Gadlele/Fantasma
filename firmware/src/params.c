@@ -92,7 +92,8 @@ static const char *const N_ENGNAME[] = {"ANALOG", FELUCCA_FM4 ? "DIGITAL" : "-",
 };
 
 static const char *const N_BARS[] = {"RND", "1", "2", "3", "4", "5", "6", "7", "8"};   /* the Pad GEN page: bars a chord (RND: 1 to 6 at random) */
-static const char *const N_SLOT[] = {"A", "B", "C", "D", 0};   /* G_SLOT 1..4 (F_INT: the names split its range) */
+static const char *const N_SLOT[] = {"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", 0};
+                                                 /* G_SLOT 1..16 (F_INT: the names split its range; 2.0: E..P) */
 #define PD(l, f, mn, mx, df) {l, f, mn, mx, df, 0, 0}
 #define PE(l, n, df) {l, F_ENUM, 0, (int16_t)(sizeof(n) / sizeof(n[0]) - 1), df, n, 0}
 
@@ -234,7 +235,8 @@ static const param_desc_t GP[G_COUNT] = {
      * stored with the project as before. (was "--": stored 0 = CH1-4, as MIDI IN always was) */
     [G_ROUTE] = PE("ROUT", N_ROUTE, 0),
     [G_INFO] = PD("CPU", F_INT, 0, 0, 0),
-    [G_SLOT] = {"SLOT", F_INT, 1, 4, 1, N_SLOT, 0},   /* 1.8: A..D as the list, the header and SONG (values 1..4) */
+    [G_SLOT] = {"SLOT", F_INT, 1, 16, 1, N_SLOT, 0},  /* 1.8: A..D as the list, the header and SONG (values 1..4);
+                                                     * Fantasma 2.0: A..P, SONG plays A..D (project.c NPROJ) */
     [G_NAME] = PE("NAME", N_DASH, 0),
     [G_LOAD] = PE("LOAD", N_GO, 0),
     [G_SAVE] = PE("SAVE", N_GO, 0),

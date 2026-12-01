@@ -296,7 +296,7 @@ static int head_slot(char *b)
         b[0] = s < 4u ? (char)('A' + s) : '-';
         return 1;
     }
-    if (!pat_from[k] || pat_from[k] > 4u)
+    if (!pat_from[k] || pat_from[k] > NPROJ)
         return 0;
     b[0] = (char)('A' + pat_from[k] - 1u);
     if (pat_from_sig(TSEL) != pat_from_h[k])
@@ -1831,8 +1831,8 @@ static void confirm_text(char *a, char *b)
         break;
     case CF_OVR_PROJ:
         str_cpy(a, "OVERWRITE PROJECT A?", 24);
-        a[18] = (char)('A' + (k & 3u));
-        if (!project_name(k & 3u, b) || !b[0])          /* the project's name, else what SONG plays from it */
+        a[18] = (char)('A' + k % NPROJ);
+        if (!project_name(k % NPROJ, b) || !b[0])          /* the project's name, else what SONG plays from it */
             str_cpy(b, "SONG PATTERN CHANGES", 24);
         break;
     case CF_DEL_ROW:                                 /* 1.8: its number, the slots it plays, its repeats */
@@ -1869,7 +1869,7 @@ static void confirm_text(char *a, char *b)
         break;
     case CF_LOAD_PROJ:                               /* 1.8: over changes not saved */
         str_cpy(a, "LOAD PROJECT A?", 24);
-        a[13] = (char)('A' + (k & 3u));
+        a[13] = (char)('A' + k % NPROJ);
         str_cpy(b, "CHANGES NOT SAVED GO", 24);
         break;
     case CF_CLEAR_ALL:                               /* 1.8 (#266): MENU > SYSTEM */
@@ -1887,8 +1887,8 @@ static void confirm_text(char *a, char *b)
         break;
     case CF_ERASE_PROJ:                              /* 1.5.5 (#199): the project's name under it */
         str_cpy(a, "ERASE PROJECT A?", 24);
-        a[14] = (char)('A' + (k & 3u));
-        (void)project_name(k & 3u, b);
+        a[14] = (char)('A' + k % NPROJ);
+        (void)project_name(k % NPROJ, b);
         break;
     case CF_ERASE_USER:
         str_cpy(a, "ERASE ", 24);

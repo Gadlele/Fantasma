@@ -961,7 +961,7 @@ static void graph_fm(const track_t *t, uint16_t c)
 #endif
 /* Save-bank validity is expensive (CRC/import). Refresh it once per redraw or
  * twice per second, rather than parsing four projects on every UI frame. */
-static char graph_pname[4][13];                       /* .. and the slots' names ("" none) */
+static char graph_pname[NPROJ][13];                  /* .. and the slots' names ("" none; 2.0: A..P) */
 static uint16_t graph_plen[4][NTRK];                  /* .. each track's pattern length (project_info: 1/48 quarters) */
 static uint32_t graph_pden[4][NTRK];                  /* .. and its picture for SONG (project.c proj_density: 2 bits a cell) */
 static uint8_t graph_pcell[4][NTRK];                  /* .. in this many cells (min(LEN, 16)) */
@@ -969,20 +969,22 @@ static uint32_t graph_pname_sig;
 static int graph_project_used(uint32_t slot)
 {
     static uint32_t ms, frame;
-    static uint8_t mask, ready;
+    static uint16_t mask;
+    static uint8_t ready;
     if (!ready || fm1_ms - ms >= 500u || (ui.force && frame != ui.frame)) {
         uint32_t i; mask = 0;
-        for (i = 0; i < 4u; i++)
-            mask |= (uint8_t)((project_info(i, graph_pname[i], graph_plen[i], graph_pden[i], graph_pcell[i]) != 0) << i);
+        for (i = 0; i < NPROJ; i++)                     /* (E..P: the name only, kept by project.c) */
+            mask |= (uint16_t)((i < 4u ? project_info(i, graph_pname[i], graph_plen[i], graph_pden[i], graph_pcell[i])
+                                       : project_info(i, graph_pname[i], 0, 0, 0)) != 0) << i;
         graph_pname_sig = fnv(fnv(2166136261u, graph_pname, sizeof graph_pname), graph_plen, sizeof graph_plen);
         graph_pname_sig = fnv(fnv(graph_pname_sig, graph_pden, sizeof graph_pden), graph_pcell, sizeof graph_pcell);
         ready = 1; ms = fm1_ms; frame = ui.frame;
     }
-    return (mask >> (slot & 3u)) & 1u;
+    return (mask >> (slot % NPROJ)) & 1u;
 }
 static const char *graph_project_name(uint32_t slot)  /* (after graph_project_used) */
 {
-    return graph_pname[slot & 3u];
+    return graph_pname[slot % NPROJ];
 }
 
 /* SONG's timeline (graph_song): the sections left to right, each as wide as it plays: REPS x its clock track's pattern
@@ -1223,8 +1225,8 @@ static uint32_t graph_signature(void)
     if (pg->graph == GR_SLCR && t->p[P_SLCR])        /* the SLICER's step playing */
         h ^= (sl[song.sel].idx + 1u) * 2654435761u;
     if (pg->graph == GR_SLOTS) {                     /* (a checksum over each slot) */
-        for (i = 0; i < 4u; i++)
-            h ^= (uint32_t)graph_project_used(i) << (20u + i);
+        for (i = 0; i < NPROJ; i++)
+            h ^= (uint32_t)graph_project_used(i) << (16u + i);
         h += graph_pname_sig;
     }
     if (pg->graph == GR_EVENTS)                      /* AUTOMATION: the rows, the one selected, + ADD's place, PLAY,
@@ -1559,14 +1561,16 @@ static void graph_events(void)
         }
     }
 }
-/* project slots: the name (none: USED) / EMPTY, the selected one filled */
+/* project slots: the name (none: USED) / EMPTY, the selected one filled; (2.0) four of the sixteen at a time, the
+ * selected one among them */
 static void graph_slots(void)
 {
-    uint32_t i;
-    for (i = 0; i < 4u; i++) {
-        int32_t y = 12 + (int32_t)i * 26;
+    uint32_t i, sel0 = (uint32_t)clamp(song.g[G_SLOT] - 1, 0, (int32_t)NPROJ - 1);
+    uint32_t top = sel0 < 2u ? 0u : sel0 - 1u > NPROJ - 4u ? NPROJ - 4u : sel0 - 1u;
+    for (i = top; i < top + 4u; i++) {
+        int32_t y = 12 + (int32_t)(i - top) * 26;
         char b[4];
-        int sel = (int32_t)i + 1 == song.g[G_SLOT], used = graph_project_used(i);
+        int sel = i == sel0, used = graph_project_used(i);
         const char *n = graph_project_name(i);
         b[0] = (char)('A' + i);
         b[1] = 0;
