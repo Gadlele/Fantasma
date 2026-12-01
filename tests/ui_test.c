@@ -202,7 +202,6 @@ static void ui_power_on(void)
 #if FELUCCA_AMBI
     al_init();                                    /* (Fantasma 2.0) the ambience layer, as main.c felucca_init */
 #endif
-    nia_boot();                                   /* (Fantasma 2.0) NIAGARA's drones, as main.c felucca_init */
     {   /* (Fantasma 2.0) DICE as at power-on (dice.c: EVOLVE OFF, nothing rolled) */
         uint32_t k;
         for (k = 0; k < DI_N; k++)
@@ -4297,7 +4296,7 @@ static int test_quick_layers(void)
     bad += check("  every engine one can pick has its white key from F3 (NENG_SHOWN, not a fixed count; never DIGITAL)",
                  ok && a == eng_count_for(song.sel) - (FELUCCA_ADPCM && eng_allowed(song.sel, ENGI_ADPCM)) -
                            eng_allowed(song.sel, ENGI_DRONE) - eng_allowed(song.sel, ENGI_GOLANA) -
-                           eng_allowed(song.sel, ENGI_CHIME) - eng_allowed(song.sel, ENGI_NIAGARA));   /* (ADPCM, DRONE, GOLANA, NIAGARA:
+                           eng_allowed(song.sel, ENGI_CHIME));   /* (ADPCM, DRONE, GOLANA:
                                                                                                     * no key) */
     set_engine_of(TSEL, 0);
     lay_combo(B_EDIT, white(eng_rank(2))); key_up(white(eng_rank(2))); frame();
@@ -4468,6 +4467,19 @@ static int test_bughunt_ui(void)
         bad += check("BPM 30 .. 39 as set (a beat 2 s at 30), as 40 and up",
                      b30 == FS * 2u && b39 == FS * 60u / 39u && b40 == FS * 60u / 40u);
         song.g[G_BPM] = keep; song.g[G_CLOCK] = kc;
+    }
+    {   /* (Fantasma 2.0) a project of the betas with NIAGARA (engine 18, gone) on DRONE: it loads, DRONE playing */
+        static project_t a, b;
+        static project_store_t st;
+        ui_power_on();
+        trk[1].p[P_LEVEL] = 77;
+        project_capture(&a);
+        a.t[0].engine = 18u;
+        a.t[0].p[P_E0] = 99;
+        a.sum = proj_sum(&a);
+        bad += check("a beta's project with NIAGARA opens: DRONE on its track (its defaults), the rest as saved",
+                     proj_pack(&st, &a) && proj_import(&b, &st, sizeof st) && b.t[0].engine == ENGI_DRONE &&
+                     b.t[0].p[P_E0] == param_desc_of(ENGI_DRONE, P_E0)->def && b.t[1].p[P_LEVEL] == 77);
     }
     /* 3: USER ERASE asks first (ERASE U02?): OCT- keeps the preset, OCT+ erases it */
     ui_power_on();
@@ -5292,8 +5304,7 @@ static int test_fm4_retired(void)
         if (e < NENGINES)
             seen |= 1u << e;
     }
-    all &= ~(FELUCCA_ADPCM ? 0u : 1u << ENGI_ADPCM);     /* (Fantasma 2.0: 17 reserved without ADPCM) */
-    bad += check("PRESETS: the list holds every engine's presets but DIGITAL's", seen == all && NENG_SHOWN == NENGINES - 1u - !FELUCCA_ADPCM);
+    bad += check("PRESETS: the list holds every engine's presets but DIGITAL's", seen == all && NENG_SHOWN == NENGINES - 1u);
     go_page(GR_BROWSE);
     set_engine_of(TSEL, 0);
     for (i = 0, seen = 0; i < eng_count_for(song.sel); i++) {
@@ -5303,11 +5314,10 @@ static int test_fm4_retired(void)
     bad += check("PRESETS KNOB 2: the engines in order, DIGITAL skipped, back to the first (Pad: no bells, no noises)",
                  seen == (all & ~(1u << ENGI_NOISE) & ~(FELUCCA_BELL ? 1u << ENGI_BELL : 0u) & ~(FELUCCA_AMBI ? 1u << ENGI_AMBI : 0u)) &&
                  TSEL->eng_req == 0u && eng_step(0, 1) == ENGI_FM6 && eng_step(ENGI_FM6, 1) == 2u &&
-                 eng_step(ENGI_FM6, -1) == 0u && eng_step(0, -1) == (FELUCCA_ADPCM ? ENGI_ADPCM : ENGI_NIAGARA));
+                 eng_step(ENGI_FM6, -1) == 0u && eng_step(0, -1) == (FELUCCA_ADPCM ? ENGI_ADPCM : ENGI_CHIME));
     {   /* the display order (engines.c ENGINE_ORDER): every engine one can pick once; the PRESETS list follows it */
         static const char *const ORDER[] = {"ANALOG", "FM6", "PHASE", FELUCCA_LOFI ? "LOFI" : "AMBI", "SAMPLE", "VOICE", "TRIO", "WHEEL", "GRAIN",
                                             "PHYS", "NOISE", FELUCCA_SLICE ? "SLICE" : "BELL", "DRUM", "DRONE", "GOLANA", "CHIME",
-                                            "NIAGARA",
 #if FELUCCA_ADPCM
                                             "ADPCM",
 #endif
@@ -6122,11 +6132,11 @@ static int test_roles(void)
     ok = home_id(&trk[0], 1) == ENGINES[ENGI_DRUM]->knob[1];
     bad += check("  DRONE on a kit: the kit's four", ok);
     /* the parts at power-on (TRK_DEF, main.c; Fantasma 2.0): DRONE's DRONE, ANALOG's WARM PAD, the bells, a kit */
-    ok = TRK_DEF[0][0] == ENGI_NIAGARA && str_eq(ENGINES[ENGI_NIAGARA]->presets[TRK_DEF[0][1]].name, "NIAGARA") &&
+    ok = TRK_DEF[0][0] == ENGI_DRONE && str_eq(ENGINES[ENGI_DRONE]->presets[TRK_DEF[0][1]].name, "DRONE") &&
          TRK_DEF[1][0] == ENGI_GOLANA && str_eq(ENGINES[ENGI_GOLANA]->presets[TRK_DEF[1][1]].name, "SOFT PAD") &&
          TRK_DEF[2][0] == ENGI_CHIME && TRK_DEF[3][0] == ENGI_DRUM &&
          TRK_DEF[3][2] == 0 && str_eq(PATTERNS[13].name, "DRONE") && trk[3].step[0].time == ST_REST;
-    bad += check("  power-on parts: DRONE's NIAGARA, GOLANA's SOFT PAD, CHIME's GLASS, a kit, its steps empty", ok);
+    bad += check("  power-on parts: DRONE's DRONE, GOLANA's SOFT PAD, CHIME's GLASS, a kit, its steps empty", ok);
     {   /* the DRUMS track starts with empty steps (the DRONE pattern is still in SAVE > PHRASES for whoever wants it) */
         track_t *t = &trk[3];
         uint32_t i;

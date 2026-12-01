@@ -15,18 +15,13 @@ fixes, a new **X** may change how things are saved.
   a time (no tiny ticks). Four times the level inside the reverb (the same out): a dying tail fades smoothly instead
   of turning grainy and stopping short. SHIMMER gives way as the reverb fills: at a big SIZE it no longer piles up
   until the lines saturate.
-- **NIAGARA on DRONE**: [Niagara Drift](https://github.com/evanyerburgh/niagara-drift)'s drones (Evan Yerburgh, GPL-3.0),
-  their own code, as the DRONE channel's engine, played with the keys and the channel's ENV: two drones, partner, sub,
-  noise, their filters with drive, the ULTRA LFO and its taps, the PULSE, Drift, Character, Age, Feedback, Wander,
-  pitch link, sync, cross-mod, in stereo; Niagara Drift's 16 Presets as its sounds; its values on Fantasma's pages
-  (EDIT, LFO, ENV) and saved with the project and a user preset. Niagara Drift's own effects are left out (no room):
-  the channel's play instead. The first DRONE engine stays on the channel's list. With MENU › SYSTEM › 2ND CORE ON
-  (then a restart) NIAGARA plays on the second core even alone: the first keeps the mix and the effects.
 - **FILT ENV**: ENV's second page, the filter's own envelope (ATK DEC SUS REL): a filter that opens slowly on a note
   that starts at once, or the other way round. At =ENV (KNOB 1 all the way down, every sound's start) it follows ENV,
   so every sound, user preset and project sounds as before; any of its knobs starts it from ENV's values. Saved in the
   sound and the project; a project now holds 116 knob movements (122 before).
 - No more "HOLD [..] QUICK" after a tap of a layer's button.
+- **The second core takes a channel even alone** (MENU › SYSTEM › 2ND CORE ON, then a restart): the first core
+  keeps the mix and the channels' delays and reverbs, so one busy channel no longer leaves the second idle.
 - **BPM 30 to 39 play as set**: below 40 the sequencer, the drums, the arpeggiator and the synced delays ran at 120.
 - **A CPU counter, always on screen**: at the right of the tabs, **C1** the first core's load and **C2** the second's
   (MENU › SYSTEM › 2ND CORE; `--` when it is off), refreshed twice a second, in the accent from 85 %.
