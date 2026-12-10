@@ -5,7 +5,7 @@
   "lead": "Felucca's thirteen engines and sequencer, plus an <b>ambient machine</b>: a Pad that writes its own chords, bells that grow like a garden, an endless noise of sea, rain or vinyl. In a neon skin, with a ghost.",
   "repo": "https://github.com/Gadlele/Fantasma",
   "rescue": "FANTASMA USB RESCUE",
-  "fonts": "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap",
+  "fonts": "https://gadlele.github.io/fonts/fonts.css",
   "theme": "--bg: #000408; --panel: #0a0f1a; --rule: #1d2636; --text: #efffff; --mid: #9fb0b8; --accent: #3af3ff; --on-accent: #001418; --glow: rgba(58, 243, 255, .22); --warn: #ff3dd6; --warn-bg: rgba(255, 61, 214, .07); --err: #ff7096; --good: #5ff2b0; --body: Inter, system-ui, sans-serif; --display: 'Space Grotesk', Inter, sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace; --stripes-h: 3px;",
   "h1_track": ".01em",
   "h1_extra": "text-transform: uppercase; text-shadow: 4px 4px 0 #ff3dd6, 0 0 32px rgba(58, 243, 255, .45);",
